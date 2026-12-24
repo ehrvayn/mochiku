@@ -1,6 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Text, TouchableOpacity, View } from "react-native";
-import { useThemeColor } from "../../theme";
+import { useEffect, useState } from "react";
+import { LayoutChangeEvent, Pressable, Text, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
 
 export type LibraryTab = "saved" | "drafts";
 
@@ -9,6 +15,7 @@ const TABS: { key: LibraryTab; label: string; icon: keyof typeof Ionicons.glyphM
   { key: "drafts", label: "Drafts", icon: "hourglass-outline" },
 ];
 
+/** Segmented control designed for the dark editorial header. */
 export default function LibrarySubnav({
   tab,
   onChange,
@@ -18,57 +25,79 @@ export default function LibrarySubnav({
   onChange: (tab: LibraryTab) => void;
   counts: Record<LibraryTab, number>;
 }) {
-  const ink = useThemeColor("ink", "#2B2438");
-  const inkFaint = useThemeColor("ink-faint", "#A39DB0");
-  const line = useThemeColor("line", "#F0E4CF");
-  const paper = useThemeColor("paper", "#FFFFFF");
-  const brandInk = useThemeColor("brand-ink", "#C2531A");
+  const reduceMotion = useReducedMotion();
+
+  const [trackWidth, setTrackWidth] = useState(0);
+  const index = TABS.findIndex((t) => t.key === tab);
+  const progress = useSharedValue(index < 0 ? 0 : index);
+  const pillWidth = trackWidth > 0 ? (trackWidth - 8) / TABS.length : 0;
+
+  useEffect(() => {
+    const next = Math.max(0, index);
+    progress.value = reduceMotion
+      ? next
+      : withSpring(next, { damping: 18, stiffness: 240, mass: 0.7 });
+  }, [index, progress, reduceMotion]);
+
+  const pillStyle = useAnimatedStyle(() => ({
+    width: pillWidth,
+    transform: [{ translateX: progress.value * pillWidth }],
+  }));
 
   return (
     <View
-      className="flex-row items-center rounded-full border p-1 gap-1"
-      style={{ backgroundColor: paper, borderColor: line }}
+      onLayout={(e: LayoutChangeEvent) => setTrackWidth(e.nativeEvent.layout.width)}
+      className="flex-row items-center rounded-2xl border-2 border-white/20 bg-white/10 p-1"
     >
+      {pillWidth > 0 && (
+        <Animated.View
+          pointerEvents="none"
+          className="absolute left-1 top-1 bottom-1 rounded-xl bg-brand"
+          style={pillStyle}
+        />
+      )}
       {TABS.map(({ key, label, icon }) => {
         const active = tab === key;
         const count = counts[key] ?? 0;
         return (
-          <TouchableOpacity
+          <Pressable
             key={key}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            activeOpacity={0.7}
             onPress={() => onChange(key)}
-            className="flex-row items-center justify-center gap-1.5 flex-1 h-9 rounded-full"
-            style={active ? { backgroundColor: brandInk } : undefined}
+            className="h-10 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl"
           >
             <Ionicons
               name={icon}
               size={14}
-              color={active ? paper : inkFaint}
+              color={active ? "#18131D" : "rgba(255,246,232,0.7)"}
             />
             <Text
               className="text-sm font-body-bold"
-              style={{ color: active ? paper : ink }}
+              style={{ color: active ? "#18131D" : "rgba(255,246,232,0.85)" }}
             >
               {label}
             </Text>
             {count > 0 && (
               <View
-                className="min-w-[18px] h-[18px] px-1 rounded-full items-center justify-center"
+                className="h-[18px] min-w-[18px] items-center justify-center rounded-full px-1"
                 style={{
-                  backgroundColor: active ? "rgba(255,255,255,0.25)" : line,
+                  backgroundColor: active
+                    ? "rgba(24,19,29,0.16)"
+                    : "rgba(255,255,255,0.14)",
                 }}
               >
                 <Text
                   className="text-[10px] font-body-bold"
-                  style={{ color: active ? paper : inkFaint }}
+                  style={{
+                    color: active ? "#18131D" : "rgba(255,246,232,0.85)",
+                  }}
                 >
                   {count}
                 </Text>
               </View>
             )}
-          </TouchableOpacity>
+          </Pressable>
         );
       })}
     </View>

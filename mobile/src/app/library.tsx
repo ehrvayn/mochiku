@@ -6,11 +6,9 @@ import {
   BackHandler,
   FlatList,
   Text,
-  TouchableOpacity,
   View,
   useWindowDimensions,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import DeleteItemModal from "../components/modal/DeleteItemModal";
 import Mochiku from "../components/Mochiku";
 import CategoryChips from "../components/library/CategoryChips";
@@ -36,22 +34,18 @@ import {
 } from "../store/themeProbe";
 import { syncReminders } from "../services/notifications";
 import { processPendingUploads } from "../services/upload";
-import { useThemeColor } from "../theme";
 import { Item } from "../types/item";
-import { useColorScheme } from "nativewind";
 import LibrarySkeleton from "../components/library/LibrarySkeleton";
+import Reveal from "../components/ui/Reveal";
+import ScreenHeader from "../components/ui/ScreenHeader";
+import PressableScale from "../components/ui/PressableScale";
 
 const DRAFTS_POLL_MS = 15000;
 
 const EMPTY_ITEMS: Item[] = [];
 
 export default function Library() {
-  const insets = useSafeAreaInsets();
-  const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === "dark";
   const queryClient = useQueryClient();
-  const ink = useThemeColor("ink", "#2B2438");
-  const brandInk = useThemeColor("brand-ink", "#C2531A");
   const { width } = useWindowDimensions();
   const cardWidth = (width - 40 - 12) / 2;
 
@@ -190,110 +184,112 @@ export default function Library() {
     return (
       <>
         <Stack.Screen options={{ headerShown: false }} />
-        <LibrarySkeleton isDark={isDark} />
+        <LibrarySkeleton />
       </>
     );
   }
 
   const header = (
-    <View
-      className={`rounded-b-[50px] px-5 pb-4 ${
-        isDark ? "bg-brand-deep" : "bg-brand"
-      }`}
-      style={{ paddingTop: insets.top + 16 }}
+    <ScreenHeader
+      eyebrow={
+        selecting
+          ? "Selection mode"
+          : totalCount === 0
+            ? "Your archive"
+            : `${totalCount} ${totalCount === 1 ? "thing" : "things"} remembered`
+      }
+      title={selecting ? `${picked.size} selected` : "Library"}
+      subtitle={
+        selecting
+          ? "Pick items to remove from your library"
+          : "Bills, receipts, and papers, kept in one place"
+      }
+      right={
+        !selecting && items.length > 0 ? (
+          <Mochiku mood="idle" height={62} width={58} />
+        ) : undefined
+      }
     >
-      <View className="flex-row items-center justify-between mb-1">
-        {selecting ? (
-          <View className="flex-row items-center gap-3">
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={exitSelection}
-              className="w-10 h-10 rounded-full bg-paper dark:bg-paper-dark border border-line dark:border-line-dark items-center justify-center"
-            >
-              <Ionicons name="close" size={20} color={ink} />
-            </TouchableOpacity>
-            <Text className="text-xl font-heading text-white">
-              {picked.size} selected
-            </Text>
-          </View>
-        ) : (
-          <View className="flex-row items-center gap-1">
-            {items.length !== 0 && (
-              <Mochiku mood="idle" height={50} width={50} />
-            )}
-            <View className={`${items.length === 0 && "pl-5"}`}>
-              <Text className="text-3xl font-display text-white">Library</Text>
-              <Text className="text-xs font-body-medium text-white/80">
-                {totalCount === 0
-                  ? "Nothing stored yet"
-                  : `${totalCount} ${totalCount === 1 ? "thing" : "things"} remembered`}
-              </Text>
-            </View>
-          </View>
-        )}
-
-        {selecting ? (
-          <View className="flex-row items-center gap-2">
-            <TouchableOpacity
-              activeOpacity={0.7}
+      {selecting ? (
+        <View className="mt-4 flex-row items-center gap-2">
+          {saved.length > 0 && (
+            <PressableScale
+              scaleTo={0.95}
               onPress={toggleAll}
-              className="h-10 px-4 rounded-full bg-paper dark:bg-paper-dark border border-line dark:border-line-dark items-center justify-center"
+              accessibilityRole="button"
+              containerClassName="flex-1"
+              className="h-10 items-center justify-center rounded-full border-2 border-white/30 bg-white/10"
             >
-              <Text className="text-sm font-body-bold text-brand-ink dark:text-brand">
+              <Text className="text-sm font-body-bold text-white">
                 {allPicked ? "Clear" : "Select all"}
               </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              activeOpacity={0.8}
-              disabled={picked.size === 0}
-              onPress={() => setShowDelete(true)}
-              className={`w-10 h-10 rounded-full items-center justify-center ${
-                picked.size === 0 ? "bg-urgent-soft" : "bg-urgent"
-              }`}
-            >
-              <Ionicons name="trash-outline" size={20} color="#fff" />
-            </TouchableOpacity>
-          </View>
-        ) : (
-          !onDrafts &&
-          saved.length > 0 && (
-            <TouchableOpacity
-              activeOpacity={0.7}
+            </PressableScale>
+          )}
+          <PressableScale
+            scaleTo={0.92}
+            disabled={picked.size === 0}
+            onPress={() => setShowDelete(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Delete selected items"
+            className={`h-10 w-10 items-center justify-center rounded-full border-2 border-white/30 ${
+              picked.size === 0 ? "bg-white/10" : "bg-urgent"
+            }`}
+          >
+            <Ionicons
+              name="trash-outline"
+              size={18}
+              color={picked.size === 0 ? "rgba(255,255,255,0.4)" : "#fff"}
+            />
+          </PressableScale>
+          <PressableScale
+            scaleTo={0.92}
+            onPress={exitSelection}
+            accessibilityRole="button"
+            accessibilityLabel="Exit selection"
+            className="h-10 w-10 items-center justify-center rounded-full border-2 border-white/30 bg-white/10"
+          >
+            <Ionicons name="close" size={20} color="#fff" />
+          </PressableScale>
+        </View>
+      ) : (
+        <View className="mt-4">
+          {!onDrafts && saved.length > 0 && (
+            <PressableScale
+              scaleTo={0.95}
               onPress={() => setSelecting(true)}
-              className="h-9 px-3.5 flex-row items-center gap-1 rounded-full bg-paper dark:bg-paper-dark border border-line dark:border-line-dark"
+              accessibilityRole="button"
+              containerClassName="mb-3 self-start"
+              className="h-9 flex-row items-center gap-1.5 rounded-full border-2 border-night bg-brand px-3.5"
             >
               <Ionicons
                 name="checkmark-circle-outline"
                 size={15}
-                color={brandInk}
+                color="#18131D"
               />
-              <Text className="text-xs font-body-bold text-brand-ink dark:text-brand">
+              <Text className="text-xs font-body-bold text-night">
                 Select
               </Text>
-            </TouchableOpacity>
-          )
-        )}
-      </View>
-
-      <View className="mt-3">
-        <LibrarySubnav
-          tab={tab}
-          onChange={handleTabChange}
-          counts={{ saved: saved.length, drafts: drafts.length }}
-        />
-      </View>
-    </View>
+            </PressableScale>
+          )}
+          <LibrarySubnav
+            tab={tab}
+            onChange={handleTabChange}
+            counts={{ saved: saved.length, drafts: drafts.length }}
+          />
+        </View>
+      )}
+    </ScreenHeader>
   );
 
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
 
-      <View className="flex-1 bg-cream dark:bg-night">
+      <View className="flex-1 bg-cream">
         {header}
 
         {!onDrafts && saved.length > 0 && (
-          <View className="mt-4 pb-4">
+          <View className="pb-4 pt-5">
             <CategoryChips
               counts={counts}
               selected={selected}
@@ -303,6 +299,7 @@ export default function Library() {
         )}
 
         <FlatList
+          key={`${tab}:${selected}`}
           data={onDrafts ? drafts : filtered}
           numColumns={2}
           keyExtractor={(item) => item.id}
@@ -310,7 +307,7 @@ export default function Library() {
           showsVerticalScrollIndicator={false}
           columnWrapperStyle={{ paddingHorizontal: 20, gap: 12 }}
           contentContainerStyle={{ paddingBottom: 160 }}
-          className={`${onDrafts && "mt-3"}`}
+          className={`${onDrafts ? "mt-5" : ""}`}
           ListEmptyComponent={
             onDrafts ? (
               <DraftsEmptyState />
@@ -321,13 +318,16 @@ export default function Library() {
               />
             )
           }
-          renderItem={({ item }) =>
-            onDrafts ? (
-              <View style={{ width: cardWidth }}>
+          renderItem={({ item, index }) => (
+            <Reveal
+              variant="zoom"
+              duration={220}
+              delay={Math.min(index, 8) * 30}
+              style={{ width: cardWidth }}
+            >
+              {onDrafts ? (
                 <DraftPhotoCard item={item} />
-              </View>
-            ) : (
-              <View style={{ width: cardWidth }}>
+              ) : (
                 <PhotoCard
                   item={item}
                   isPicked={picked.has(item.id)}
@@ -335,9 +335,9 @@ export default function Library() {
                   onPress={() => handlePress(item)}
                   onLongPress={() => handleLongPress(item)}
                 />
-              </View>
-            )
-          }
+              )}
+            </Reveal>
+          )}
         />
       </View>
 

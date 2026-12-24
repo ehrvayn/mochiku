@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import EditableHeader from "../../components/item/Editableheader";
 import FieldRow, { formatKey } from "../../components/item/Fieldrow";
 import ReviewBanner from "../../components/item/Reviewbanner";
@@ -10,7 +10,7 @@ import ImageSection from "../../components/item/ImageSection";
 import ItemActionsMenu from "../../components/item/ItemActionsMenu";
 import DeleteItemModal from "../../components/modal/DeleteItemModal";
 import { getCategory, useCategoryColors } from "../../constants/categories";
-import { getTone, softShadow } from "../../constants/tones";
+import { getTone, hardShadow, softShadow } from "../../constants/tones";
 import {
   confirmItem,
   deleteItem,
@@ -28,13 +28,16 @@ import {
 import { syncReminders } from "../../services/notifications";
 import { useThemeColor } from "../../theme";
 import { ItemField } from "../../types/item";
+import PressableScale from "../../components/ui/PressableScale";
+import Reveal from "../../components/ui/Reveal";
+import ScreenHeader from "../../components/ui/ScreenHeader";
 
 const LOW_CONFIDENCE = 0.7;
 
 export default function Review() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const cream = useThemeColor("cream", "#FFF8EC");
-  const ink = useThemeColor("ink", "#2B2438");
+  const brand = useThemeColor("brand", "#FF7A33");
+  const brandInk = useThemeColor("brand-ink", "#B03F0D");
   const categoryColors = useCategoryColors();
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -44,6 +47,9 @@ export default function Review() {
   const [editedTitle, setEditedTitle] = useState("");
   const [editedDeadline, setEditedDeadline] = useState<Date | null>(null);
   const queryClient = useQueryClient();
+
+  const goBack = () =>
+    router.canGoBack() ? router.back() : router.replace("/library");
 
   const { data: item, isLoading: itemLoading } = useQuery({
     queryKey: ["item", id],
@@ -77,11 +83,20 @@ export default function Review() {
   if (itemLoading || fieldsLoading) {
     return (
       <>
-        <Stack.Screen options={{ title: "Loading..." }} />
-        <View className="flex-1 items-center justify-center bg-cream">
-          <Text className="text-ink-faint font-body-medium">
-            Loading details...
-          </Text>
+        <Stack.Screen options={{ headerShown: false }} />
+        <View className="flex-1 bg-cream">
+          <ScreenHeader
+            eyebrow="Mochiku archive"
+            title="Item"
+            subtitle="Fetching the details"
+            onBack={goBack}
+          />
+          <View className="flex-1 items-center justify-center gap-3">
+            <ActivityIndicator color={brand} />
+            <Text className="font-body-medium text-ink-faint">
+              Loading details...
+            </Text>
+          </View>
         </View>
       </>
     );
@@ -90,11 +105,22 @@ export default function Review() {
   if (!item) {
     return (
       <>
-        <Stack.Screen options={{ title: "Not found" }} />
-        <View className="flex-1 items-center justify-center bg-cream">
-          <Text className="text-ink-soft font-body-medium">
-            Item not found.
-          </Text>
+        <Stack.Screen options={{ headerShown: false }} />
+        <View className="flex-1 bg-cream">
+          <ScreenHeader
+            eyebrow="Mochiku archive"
+            title="Item"
+            subtitle="Not found"
+            onBack={goBack}
+          />
+          <View className="flex-1 items-center justify-center gap-3 px-8">
+            <View className="h-14 w-14 items-center justify-center rounded-full border-2 border-ink bg-brand-soft">
+              <Ionicons name="search-outline" size={24} color={brandInk} />
+            </View>
+            <Text className="text-center font-body-medium text-ink-soft">
+              Item not found.
+            </Text>
+          </View>
         </View>
       </>
     );
@@ -183,149 +209,214 @@ export default function Review() {
     }
   };
 
+  const editingSaved = !needsReview && isEditing;
+
   return (
     <>
-      <Stack.Screen
-        options={{
-          title: needsReview ? "Review Snap" : "Item Details",
-          headerStyle: { backgroundColor: cream },
-          headerShadowVisible: false,
-          headerTintColor: ink,
-          headerTitleStyle: { fontFamily: "Nunito_800ExtraBold" },
-          headerRight: () => (
-            <>
-              {!needsReview && isEditing ? (
-                <TouchableOpacity
-                  className="px-4"
-                  onPress={() =>
-                    isEditing ? handleSave() : setIsEditing(true)
-                  }
-                >
-                  <Text className="text-lg dark:text-white font-body-bold self-center">{isSaving ? "saving..." : "save"}</Text>
-                </TouchableOpacity>
-              ) : (
-                <ItemActionsMenu
-                  title={item.title ?? "Untitled"}
-                  canEdit={!needsReview}
-                  busyAction={isSaving ? "save" : isDeleting ? "delete" : null}
-                  onEdit={() => setIsEditing(true)}
-                  onExport={() =>
-                    router.push({
-                      pathname: "/item/[id]/preview",
-                      params: { id },
-                    })
-                  }
-                  onDelete={() => setShowDelete(true)}
-                />
-              )}
-            </>
-          ),
-        }}
-      />
+      <Stack.Screen options={{ headerShown: false }} />
 
-      <ScrollView
-        className="flex-1 bg-cream"
-        contentContainerStyle={{ padding: 20, paddingBottom: 48, gap: 20 }}
-        showsVerticalScrollIndicator={false}
-      >
-        {needsReview && <ReviewBanner labels={lowLabels} reviewing />}
-
-        {item.local_image_uri && <ImageSection uri={item.local_image_uri} />}
-
-        {fieldsEditable ? (
-          <View
-            className="bg-paper border border-line rounded-3xl p-5"
-            style={softShadow}
-          >
-            <EditableHeader
-              title={editedTitle}
-              onTitleChange={setEditedTitle}
-              deadline={editedDeadline}
-              onDeadlineChange={setEditedDeadline}
-              deadlineLow={deadlineLow}
-            />
-          </View>
-        ) : (
-          <View className="gap-3 px-1">
-            <View className="flex-row items-center gap-2 flex-wrap">
-              <View
-                className="flex-row items-center gap-1.5 rounded-full px-3 py-1 border border-line"
-                style={{ backgroundColor: cat.bg }}
+      <View className="flex-1 bg-cream">
+        <ScreenHeader
+          eyebrow={needsReview ? "Review snap" : "Saved item"}
+          title={needsReview ? "Check details" : "Item overview"}
+          subtitle={category.label}
+          onBack={goBack}
+          right={
+            editingSaved ? (
+              <PressableScale
+                scaleTo={0.94}
+                disabled={isSaving}
+                onPress={handleSave}
+                accessibilityRole="button"
+                accessibilityLabel="Save changes"
+                className="rounded-full border-2 border-night bg-brand px-4 py-2"
               >
-                <Ionicons name={category.icon} size={12} color={cat.fg} />
-                <Text
-                  className="text-xs font-body-bold"
-                  style={{ color: cat.fg }}
-                >
-                  {category.label}
+                <Text className="text-sm font-body-bold text-night">
+                  {isSaving ? "Saving..." : "Save"}
+                </Text>
+              </PressableScale>
+            ) : (
+              <ItemActionsMenu
+                title={item.title ?? "Untitled"}
+                canEdit={!needsReview}
+                busyAction={isSaving ? "save" : isDeleting ? "delete" : null}
+                tint="#FFF6E8"
+                onEdit={() => setIsEditing(true)}
+                onExport={() =>
+                  router.push({
+                    pathname: "/item/[id]/preview",
+                    params: { id },
+                  })
+                }
+                onDelete={() => setShowDelete(true)}
+              />
+            )
+          }
+        />
+
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingTop: 20,
+            paddingBottom: 48,
+            gap: 18,
+          }}
+          showsVerticalScrollIndicator={false}
+        >
+          {needsReview && (
+            <Reveal variant="fade">
+              <ReviewBanner labels={lowLabels} reviewing />
+            </Reveal>
+          )}
+
+          {item.local_image_uri && (
+            <Reveal variant="zoom" delay={40}>
+              <ImageSection uri={item.local_image_uri} />
+            </Reveal>
+          )}
+
+          {fieldsEditable ? (
+            <Reveal delay={90}>
+              <View
+                className="rounded-[26px] border-2 border-ink bg-paper p-5"
+                style={softShadow}
+              >
+                <View className="mb-3 flex-row items-center gap-2">
+                            <Text className="text-[10px] font-body-bold uppercase tracking-widest text-ink-soft">
+                    Basics
+                  </Text>
+                </View>
+                <EditableHeader
+                  title={editedTitle}
+                  onTitleChange={setEditedTitle}
+                  deadline={editedDeadline}
+                  onDeadlineChange={setEditedDeadline}
+                  deadlineLow={deadlineLow}
+                />
+              </View>
+            </Reveal>
+          ) : (
+            <Reveal
+              delay={90}
+              className="gap-3 rounded-[26px] border-2 border-ink bg-paper p-5"
+              style={softShadow}
+            >
+              <View className="flex-row items-center gap-2">
+                        <Text className="text-[10px] font-body-bold uppercase tracking-widest text-ink-soft">
+                  Saved details
                 </Text>
               </View>
-              {tone && (
+
+              <View className="flex-row flex-wrap items-center gap-2">
                 <View
-                  className={`${tone.box} rounded-full px-3 py-1 border border-line/20`}
+                  className="flex-row items-center gap-1.5 rounded-full border-2 border-ink px-3 py-1"
+                  style={{ backgroundColor: cat.bg }}
                 >
-                  <Text className={`text-xs font-body-bold ${tone.text}`}>
-                    {tone.label}
+                  <Ionicons name={category.icon} size={12} color={cat.fg} />
+                  <Text
+                    className="text-[11px] font-body-bold uppercase tracking-wide"
+                    style={{ color: cat.fg }}
+                  >
+                    {category.label}
+                  </Text>
+                </View>
+                {tone && (
+                  <View className={`${tone.box} rounded-full px-3 py-1`}>
+                    <Text className={`text-[11px] font-body-bold ${tone.text}`}>
+                      {tone.label}
+                    </Text>
+                  </View>
+                )}
+              </View>
+
+              <Text className="font-display text-[28px] leading-8 text-ink">
+                {item.title ?? "Untitled"}
+              </Text>
+
+              {item.deadline_at && (
+                <View className="flex-row items-center gap-2">
+                  <Ionicons
+                    name="calendar-outline"
+                    size={15}
+                    color={brandInk}
+                  />
+                  <Text className="text-xs font-body-medium text-ink-soft">
+                    Due {new Date(item.deadline_at).toDateString()}
                   </Text>
                 </View>
               )}
-            </View>
-            <Text className="text-2xl font-display text-ink">
-              {item.title ?? "Untitled"}
-            </Text>
-            {item.deadline_at && (
-              <Text className="text-xs font-body-medium text-ink-soft">
-                Due: {new Date(item.deadline_at).toDateString()}
-              </Text>
-            )}
-          </View>
-        )}
+            </Reveal>
+          )}
 
-        {!needsReview && <ReviewBanner labels={lowLabels} reviewing={false} />}
+          {!needsReview && lowLabels.length > 0 && (
+            <Reveal variant="fade" delay={120}>
+              <ReviewBanner labels={lowLabels} reviewing={false} />
+            </Reveal>
+          )}
 
-        {fields && fields.length > 0 && (
-          <View
-            className="bg-paper rounded-3xl p-5 border border-line gap-4"
-            style={softShadow}
-          >
-            <Text className="text-base font-heading text-ink">
-              Extracted Information
-            </Text>
-            <View className="gap-3.5">
-              {fields.map((field) => (
-                <FieldRow
-                  key={field.id}
-                  field={field}
-                  value={editedValues[field.id] ?? ""}
-                  editable={fieldsEditable}
-                  low={isLow(field)}
-                  onChange={(text) =>
-                    setEditedValues((prev) => ({ ...prev, [field.id]: text }))
-                  }
-                />
-              ))}
-            </View>
-          </View>
-        )}
+          {fields && fields.length > 0 && (
+            <Reveal delay={140}>
+              <View
+                className="gap-4 rounded-[26px] border-2 border-ink bg-paper p-5"
+                style={softShadow}
+              >
+                <View>
+                  <View className="mb-1.5 flex-row items-center gap-2">
+                                <Text className="text-[10px] font-body-bold uppercase tracking-widest text-ink-soft">
+                      Scanned fields
+                    </Text>
+                  </View>
+                  <Text className="font-display text-[22px] leading-7 text-ink">
+                    Extracted information
+                  </Text>
+                </View>
+                <View className="gap-3.5">
+                  {fields.map((field) => (
+                    <FieldRow
+                      key={field.id}
+                      field={field}
+                      value={editedValues[field.id] ?? ""}
+                      editable={fieldsEditable}
+                      low={isLow(field)}
+                      onChange={(text) =>
+                        setEditedValues((prev) => ({
+                          ...prev,
+                          [field.id]: text,
+                        }))
+                      }
+                    />
+                  ))}
+                </View>
+              </View>
+            </Reveal>
+          )}
 
-        {needsReview && (
-          <TouchableOpacity
-            className="w-full bg-brand py-4 rounded-full items-center justify-center mt-2"
-            style={softShadow}
-            activeOpacity={0.85}
-            disabled={isSaving}
-            onPress={handleSave}
-          >
-            <Text className="text-white font-heading text-base">
-              {isSaving
-                ? "Saving..."
-                : lowLabels.length > 0
-                  ? "Confirm Details Anyway"
-                  : "Confirm & Save"}
-            </Text>
-          </TouchableOpacity>
-        )}
-      </ScrollView>
+          {needsReview && (
+            <Reveal delay={180} className="mt-2">
+              <PressableScale
+                scaleTo={0.97}
+                containerClassName="w-full"
+                className="flex-row items-center justify-center gap-2 rounded-2xl border-2 border-ink bg-brand py-4"
+                style={[hardShadow, isSaving ? { opacity: 0.65 } : null]}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: isSaving, busy: isSaving }}
+                disabled={isSaving}
+                onPress={handleSave}
+              >
+                <Ionicons name="checkmark-circle" size={19} color="#18131D" />
+                <Text className="font-heading text-base text-night">
+                  {isSaving
+                    ? "Saving..."
+                    : lowLabels.length > 0
+                      ? "Confirm details anyway"
+                      : "Confirm and save"}
+                </Text>
+              </PressableScale>
+            </Reveal>
+          )}
+        </ScrollView>
+      </View>
 
       <DeleteItemModal
         visible={showDelete}

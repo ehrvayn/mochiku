@@ -3,12 +3,13 @@ import { Stack, router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { FlatList, RefreshControl, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useColorScheme } from "nativewind";
 import Mochiku from "../components/Mochiku";
 import ExpenseMonthRow from "../components/expenses/ExpenseMonthRow";
 import ExpenseSummary from "../components/expenses/ExpenseSummary";
 import ExpensesEmptyState from "../components/expenses/ExpensesEmptyState";
 import ExpensesSkeleton from "../components/expenses/ExpensesSkeleton";
+import Reveal from "../components/ui/Reveal";
+import ScreenHeader from "../components/ui/ScreenHeader";
 import { getCategory } from "../constants/categories";
 import {
   EXPENSES_KEY,
@@ -47,8 +48,6 @@ const emptyMonth = (key: string): MonthGroupData => ({
 
 export default function Expenses() {
   const insets = useSafeAreaInsets();
-  const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === "dark";
   const brand = useThemeColor("brand", "#FF8A4C");
   const inkFaint = useThemeColor("ink-faint", "#A39DB0");
 
@@ -117,34 +116,40 @@ export default function Expenses() {
     return (
       <>
         <Stack.Screen options={{ headerShown: false }} />
-        <ExpensesSkeleton isDark={isDark} />
+        <ExpensesSkeleton />
       </>
     );
   }
 
+  const now = new Date();
+  const monthShort = now.toLocaleDateString(undefined, { month: "short" });
+  const yearShort = now.getFullYear();
+
   const header = (
-    <View
-      className={`rounded-b-[50px] px-5 pb-4 ${
-        isDark ? "bg-brand-deep" : "bg-brand"
-      }`}
-      style={{ paddingTop: insets.top + 16 }}
-    >
-      <View className="flex-row items-center gap-1 mb-1">
-        {items.length !== 0 && (
-          <Mochiku mood="idle" height={50} width={50} />
-        )}
-        <View className={`${items.length === 0 && "pl-5"}`}>
-          <Text className="text-3xl font-display text-white">Expenses</Text>
-          <Text className="text-xs font-body-medium text-white/80">
-            {items.length === 0
-              ? missingAmount > 0
-                ? "Amounts are still fuzzy"
-                : "Nothing counted yet"
-              : `${items.length} ${items.length === 1 ? "entry" : "entries"} counted`}
+    <ScreenHeader
+      eyebrow="Spending ledger"
+      title="Expenses"
+      subtitle={
+        items.length === 0
+          ? missingAmount > 0
+            ? "Amounts are still fuzzy"
+            : "Nothing counted yet"
+          : `${items.length} ${items.length === 1 ? "entry" : "entries"} counted`
+      }
+      right={
+        <View
+          className="items-center rounded-2xl border-2 border-night bg-brand px-3 py-2"
+          style={{ transform: [{ rotate: "-3deg" }] }}
+        >
+          <Text className="text-[9px] font-body-bold uppercase tracking-widest text-night">
+            {yearShort}
+          </Text>
+          <Text className="font-display text-2xl leading-none text-night">
+            {monthShort}
           </Text>
         </View>
-      </View>
-    </View>
+      }
+    />
   );
 
   const missingNote =
@@ -191,35 +196,43 @@ export default function Expenses() {
   const listHeader =
     items.length === 0 ? null : (
       <View>
-        <ExpenseSummary
-          month={currentKey}
-          totalMinor={current.totalMinor}
-          billMinor={current.billMinor}
-          receiptMinor={current.receiptMinor}
-          count={current.count}
-          onPress={() =>
-            router.push({
-              pathname: "/expenses/[month]",
-              params: { month: currentKey },
-            })
-          }
-        />
+        <Reveal duration={300}>
+          <ExpenseSummary
+            month={currentKey}
+            totalMinor={current.totalMinor}
+            billMinor={current.billMinor}
+            receiptMinor={current.receiptMinor}
+            count={current.count}
+            onPress={() =>
+              router.push({
+                pathname: "/expenses/[month]",
+                params: { month: currentKey },
+              })
+            }
+          />
+        </Reveal>
 
         {notes}
 
         {pastMonths.length > 0 && (
-          <View className="flex-row items-center justify-between px-5 mt-7 mb-3">
-            <Text className="text-base font-heading text-ink">Past months</Text>
-            <Text className="text-xs font-body-medium text-ink-faint">
-              {pastMonths.length}
-            </Text>
+          <View className="mb-3 mt-8 flex-row items-center justify-between px-5">
+            <View className="flex-row items-center gap-2">
+                    <Text className="font-display text-[22px] leading-7 text-ink">
+                Past months
+              </Text>
+            </View>
+            <View className="h-6 min-w-6 items-center justify-center rounded-full border-2 border-ink px-1.5">
+              <Text className="text-[10px] font-body-bold text-ink">
+                {pastMonths.length}
+              </Text>
+            </View>
           </View>
         )}
       </View>
     );
 
   return (
-    <View className="flex-1 bg-cream dark:bg-night">
+    <View className="flex-1 bg-cream">
       <Stack.Screen options={{ headerShown: false }} />
 
       {header}
@@ -254,8 +267,8 @@ export default function Expenses() {
               }
             />
           ) : (
-            <View className="px-8 pt-10">
-              <Text className="text-sm font-body-medium text-ink-faint text-center">
+            <View className="px-10 pt-10">
+              <Text className="text-center text-sm font-body-medium text-ink-faint">
                 Past months will appear here as you keep saving bills and
                 receipts.
               </Text>
@@ -263,18 +276,20 @@ export default function Expenses() {
           )
         }
         ListFooterComponent={items.length === 0 ? notes : null}
-        renderItem={({ item: month }) => (
-          <ExpenseMonthRow
-            label={month.label}
-            totalMinor={month.totalMinor}
-            count={month.count}
-            onPress={() =>
-              router.push({
-                pathname: "/expenses/[month]",
-                params: { month: month.key },
-              })
-            }
-          />
+        renderItem={({ item: month, index }) => (
+          <Reveal duration={240} delay={Math.min(index, 6) * 40}>
+            <ExpenseMonthRow
+              label={month.label}
+              totalMinor={month.totalMinor}
+              count={month.count}
+              onPress={() =>
+                router.push({
+                  pathname: "/expenses/[month]",
+                  params: { month: month.key },
+                })
+              }
+            />
+          </Reveal>
         )}
       />
     </View>

@@ -1,10 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Image, Text, TouchableOpacity, View } from "react-native";
+import { Image, Text, View } from "react-native";
 import { getCategory, useCategoryColors } from "../constants/categories";
-import { getTone } from "../constants/tones";
+import { getTone, softShadow } from "../constants/tones";
 import { daysUntil } from "../hooks/useScheduleData";
-import { useThemeColor } from "../theme";
 import { Item } from "../types/item";
+import PressableScale from "./ui/PressableScale";
 
 export default function LibraryItemRow({
   item,
@@ -27,39 +27,41 @@ export default function LibraryItemRow({
   const category = getCategory(item.category);
   const cat = categoryColors[category.label];
   const tone = item.deadline_at ? getTone(daysUntil(item.deadline_at)) : null;
-  const chevron = useThemeColor("line", "#F0E4CF");
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.8}
+    <PressableScale
+      scaleTo={0.97}
+      accessibilityRole="button"
       onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={300}
-      className={`flex-row items-center rounded-3xl p-3 mb-3 gap-3 border ${
-        isPicked ? "bg-brand-soft border-brand" : "bg-paper border-line"
+      containerClassName="mb-3"
+      className={`flex-row items-center gap-3 rounded-[24px] border-2 p-3 ${
+        isPicked ? "border-brand bg-brand-soft" : "border-ink bg-paper"
       }`}
+      style={softShadow}
     >
       <View className="relative">
         <Image
           source={{ uri: item.local_image_uri }}
-          className={`w-[72px] h-[72px] rounded-2xl bg-cream ${
+          className={`h-[74px] w-[74px] rounded-2xl border-2 border-ink bg-cream ${
             isPicked ? "opacity-50" : ""
           }`}
           resizeMode="cover"
         />
         {isPicked && (
           <View className="absolute inset-0 items-center justify-center">
-            <View className="w-8 h-8 rounded-full bg-brand items-center justify-center">
-              <Ionicons name="checkmark" size={18} color="#fff" />
+            <View className="h-8 w-8 items-center justify-center rounded-full border-2 border-ink bg-brand">
+              <Ionicons name="checkmark" size={18} color="#18131D" />
             </View>
           </View>
         )}
         {!selecting && (
           <View
-            className="absolute -top-1 -left-1 w-6 h-6 rounded-full items-center justify-center"
+            className="absolute -left-1.5 -top-1.5 h-6 w-6 items-center justify-center rounded-full border-2 border-ink"
             style={{ backgroundColor: cat.bg }}
           >
-            <Ionicons name={category.icon} size={12} color={cat.fg} />
+            <Ionicons name={category.icon} size={11} color={cat.fg} />
           </View>
         )}
       </View>
@@ -68,18 +70,21 @@ export default function LibraryItemRow({
         <Text className="text-base font-heading text-ink" numberOfLines={2}>
           {item.title ?? "Untitled"}
         </Text>
-        <View className="flex-row items-center gap-2 flex-wrap">
+        <View className="flex-row flex-wrap items-center gap-2">
           {metaLabel && (
-            <Text className="text-xs font-body-medium text-ink-faint">
+            <Text className="text-[11px] font-body-medium text-ink-faint">
               {metaLabel}
             </Text>
           )}
-          <Text className="text-xs font-body-medium" style={{ color: cat.fg }}>
+          <Text
+            className="text-[10px] font-body-bold uppercase tracking-wide"
+            style={{ color: cat.fg }}
+          >
             {category.label}
           </Text>
           {tone && (
             <View className={`${tone.box} rounded-full px-2.5 py-0.5`}>
-              <Text className={`text-xs font-body-bold ${tone.text}`}>
+              <Text className={`text-[10px] font-body-bold ${tone.text}`}>
                 {tone.label}
               </Text>
             </View>
@@ -88,18 +93,20 @@ export default function LibraryItemRow({
       </View>
 
       {!selecting && (
-        <View className="items-end gap-1.5">
+        <View className="items-end gap-2">
           {amountLabel && (
             <Text
-              className="text-sm font-heading text-ink"
+              className="text-sm font-display text-ink"
               numberOfLines={1}
             >
               {amountLabel}
             </Text>
           )}
-          <Ionicons name="chevron-forward" size={18} color={chevron} />
+          <View className="h-7 w-7 items-center justify-center rounded-full bg-brand">
+            <Ionicons name="arrow-forward" size={14} color="#18131D" />
+          </View>
         </View>
       )}
-    </TouchableOpacity>
+    </PressableScale>
   );
 }

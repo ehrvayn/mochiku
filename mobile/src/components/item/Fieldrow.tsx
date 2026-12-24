@@ -19,13 +19,13 @@ export default function FieldRow({
   low: boolean;
   onChange: (text: string) => void;
 }) {
-  const inkFaint = useThemeColor("ink-faint", "#A39DB0");
-  const soonInk = useThemeColor("soon-ink", "#9A6400");
+  const inkFaint = useThemeColor("ink-faint", "#6F657D");
+  const soonInk = useThemeColor("soon-ink", "#845200");
 
   return (
     <View className="gap-1.5">
       <View className="flex-row items-center justify-between">
-        <Text className="text-xs font-body-bold text-ink-faint">
+        <Text className="text-[10px] font-body-bold uppercase tracking-widest text-ink-soft">
           {formatKey(field.key)}
         </Text>
         {low && (
@@ -40,24 +40,27 @@ export default function FieldRow({
 
       {editable ? (
         <TextInput
-          className={`text-sm font-body-medium text-ink rounded-2xl px-4 py-3 border ${
+          className={`rounded-2xl border-2 px-4 py-3 text-sm font-body-medium text-ink ${
             low
-              ? "bg-soon-soft border-dashed border-soon"
-              : "bg-cream/60 border-line"
+              ? "border-dashed border-soon-ink bg-soon-soft"
+              : "border-ink bg-cream"
           }`}
           value={value}
           onChangeText={onChange}
-          placeholder="Unspecified"
+          placeholder="Not set"
           placeholderTextColor={inkFaint}
+          accessibilityLabel={formatKey(field.key)}
         />
       ) : (
         <View
-          className={`rounded-2xl px-4 py-3 ${
-            low ? "bg-soon-soft border border-dashed border-soon" : "bg-cream/40 border border-line/40"
+          className={`rounded-2xl border px-4 py-3 ${
+            low
+              ? "border-2 border-dashed border-soon-ink bg-soon-soft"
+              : "border-line bg-cream"
           }`}
         >
           <Text className="text-sm font-body-medium text-ink">
-            {field.value || "—"}
+            {field.value || "Not set"}
           </Text>
         </View>
       )}

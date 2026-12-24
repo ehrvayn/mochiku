@@ -2,6 +2,7 @@ import { ReactNode, useCallback, useEffect, useState } from "react";
 import { AccessibilityInfo, AppState, Pressable, StyleSheet, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
@@ -124,6 +125,7 @@ function ArrowButton({
   onPress: () => void;
 }) {
   const pressed = useSharedValue(0);
+  const reduceMotion = useReducedMotion();
 
   const animated = useAnimatedStyle(() => ({
     transform: [{ scale: 1 - pressed.value * 0.12 }],
@@ -136,10 +138,10 @@ function ArrowButton({
     <Pressable
       onPress={onPress}
       onPressIn={() => {
-        pressed.value = withTiming(1, { duration: 80 });
+        if (!reduceMotion) pressed.value = withTiming(1, { duration: 80 });
       }}
       onPressOut={() => {
-        pressed.value = withTiming(0, { duration: 140 });
+        if (!reduceMotion) pressed.value = withTiming(0, { duration: 140 });
       }}
       // Visual size shrank, so keep the effective touch target ~50px.
       hitSlop={8}

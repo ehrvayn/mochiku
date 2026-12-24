@@ -2,6 +2,7 @@ import { ViewProps } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withRepeat,
   withTiming,
@@ -23,17 +24,21 @@ export default function Skeleton({
   ...rest
 }: ViewProps & { pulse?: boolean }) {
   const pulseTo = useThemeColor("line", "#F0E4CF");
+  const reduceMotion = useReducedMotion();
 
   const opacity = useSharedValue(1);
 
   useEffect(() => {
-    if (!pulse) return;
+    if (!pulse || reduceMotion) return;
     opacity.value = withRepeat(
       withTiming(0.45, { duration: 750, easing: Easing.inOut(Easing.ease) }),
       -1,
       true,
     );
-  }, [pulse, opacity]);
+    return () => {
+      opacity.value = 1;
+    };
+  }, [pulse, opacity, reduceMotion]);
 
   const animatedStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
 

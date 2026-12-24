@@ -1,7 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Text, TouchableOpacity, View } from "react-native";
+import { Text, View } from "react-native";
 import { CATEGORIES } from "../../constants/categories";
+import { softShadow } from "../../constants/tones";
 import { useThemeColor } from "../../theme";
+import PressableScale from "../ui/PressableScale";
 
 type Props = {
   selected: Set<string> | null;
@@ -9,7 +11,8 @@ type Props = {
 };
 
 export default function CategoryFilterChips({ selected, onChange }: Props) {
-  const brandInk = useThemeColor("brand-ink", "#C2531A");
+  const brandInk = useThemeColor("brand-ink", "#B03F0D");
+  const inkSoft = useThemeColor("ink-soft", "#5C5269");
 
   const allOn = selected === null;
   const chosen = selected ?? new Set(CATEGORIES.map((c) => c.label));
@@ -28,8 +31,11 @@ export default function CategoryFilterChips({ selected, onChange }: Props) {
   };
 
   return (
-    <View className="bg-paper dark:bg-paper-dark rounded-2xl border border-line dark:border-line-dark px-4 py-4 gap-3">
-      <Text className="text-xs font-body text-ink-faint dark:text-ink-faint-dark">
+    <View
+      className="gap-3 rounded-[24px] border-2 border-ink bg-paper px-4 py-4"
+      style={softShadow}
+    >
+      <Text className="text-xs font-body-medium leading-relaxed text-ink-faint">
         {allOn
           ? "Choose what categories you want Mochiku to remind you."
           : chosen.size === 0
@@ -43,6 +49,7 @@ export default function CategoryFilterChips({ selected, onChange }: Props) {
           on={allOn}
           onPress={setAll}
           brandInk={brandInk}
+          inkSoft={inkSoft}
         />
         {CATEGORIES.map((c) => (
           <Chip
@@ -52,6 +59,7 @@ export default function CategoryFilterChips({ selected, onChange }: Props) {
             on={isOn(c.label)}
             onPress={() => toggle(c.label)}
             brandInk={brandInk}
+            inkSoft={inkSoft}
           />
         ))}
       </View>
@@ -65,37 +73,34 @@ function Chip({
   on,
   onPress,
   brandInk,
+  inkSoft,
 }: {
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
   on: boolean;
   onPress: () => void;
   brandInk: string;
+  inkSoft: string;
 }) {
   return (
-    <TouchableOpacity
-      activeOpacity={0.75}
+    <PressableScale
+      scaleTo={0.93}
       onPress={onPress}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: on }}
       accessibilityLabel={label}
-      className={`flex-row items-center gap-1.5 h-9 px-3 rounded-full border ${
-        on
-          ? "bg-brand-soft border-brand"
-          : "bg-cream dark:bg-night border-line dark:border-line-dark"
+      className={`h-9 flex-row items-center gap-1.5 rounded-full border-2 px-3 ${
+        on ? "border-ink bg-brand-soft" : "border-line bg-cream"
       }`}
     >
-      <Ionicons
-        name={icon}
-        size={13}
-        color={on ? brandInk : undefined}
-        style={on ? undefined : { opacity: 0.45 }}
-      />
+      <Ionicons name={icon} size={13} color={on ? brandInk : inkSoft} />
       <Text
-        className={`text-xs font-body-bold ${on ? "text-brand-ink" : "text-ink-soft dark:text-ink-soft-dark"}`}
+        className={`text-xs font-body-bold ${
+          on ? "text-brand-ink" : "text-ink-soft"
+        }`}
       >
         {label}
       </Text>
-    </TouchableOpacity>
+    </PressableScale>
   );
 }

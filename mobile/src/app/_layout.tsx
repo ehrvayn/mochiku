@@ -173,7 +173,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <QueryClientProvider client={queryClient}>
         <View style={{ flex: 1 }}>
-          <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
+          <StatusBar style="light" />
           <Stack screenOptions={{ contentStyle: { backgroundColor: cream } }}>
             <Stack.Screen name="onboarding" options={{ headerShown: false }} />
           </Stack>

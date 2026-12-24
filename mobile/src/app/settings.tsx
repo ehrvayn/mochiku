@@ -8,7 +8,6 @@ import {
   Switch,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -19,12 +18,16 @@ import {
 } from "../db/user";
 import CategoryFilterChips from "../components/settings/CategoryFilterChips";
 import { isMascotLang, MASCOT_LANGS, type MascotLang } from "../constants/i18n";
+import { softShadow } from "../constants/tones";
 import { syncReminders } from "../services/notifications";
 import { isDarkPreferred, storeAppearance, useThemeColor } from "../theme";
 import {
   beginThemeToggleProbe,
   endThemeToggleProbe,
 } from "../store/themeProbe";
+import PressableScale from "../components/ui/PressableScale";
+import Reveal from "../components/ui/Reveal";
+import ScreenHeader from "../components/ui/ScreenHeader";
 
 function parseHHMM(value: string | undefined) {
   const d = new Date();
@@ -57,6 +60,16 @@ function settingsKey(
   ].join("|");
 }
 
+function SectionLabel({ index, label }: { index: string; label: string }) {
+  return (
+    <View className="mb-2 flex-row items-center gap-2">
+      <Text className="text-[10px] font-body-bold uppercase tracking-widest text-brand-ink">
+        {index} / {label}
+      </Text>
+    </View>
+  );
+}
+
 export default function Settings() {
   const insets = useSafeAreaInsets();
   const [time, setTime] = useState(() => parseHHMM("09:00"));
@@ -72,10 +85,10 @@ export default function Settings() {
   const lastSaved = useRef<string | null>(null);
   const pending = useRef<SettingsSnapshot | null>(null);
   const saveQueue = useRef(Promise.resolve());
-  const brandColor = useThemeColor("brand", "#FF8A4C");
-  const brandInk = useThemeColor("brand-ink", "#C2531A");
-  const lineColor = useThemeColor("line", "#F0E4CF");
-  const inkFaint = useThemeColor("ink-faint", "#A39DB0");
+  const brandColor = useThemeColor("brand", "#FF7A33");
+  const brandInk = useThemeColor("brand-ink", "#B03F0D");
+  const lineColor = useThemeColor("line", "#E6D5BC");
+  const inkFaint = useThemeColor("ink-faint", "#7A7088");
 
   const persist = useCallback((snapshot: SettingsSnapshot) => {
     const key = settingsKey(
@@ -197,37 +210,33 @@ export default function Settings() {
   };
 
   return (
-    <View className="flex-1 bg-cream dark:bg-night">
+    <View className="flex-1 bg-cream">
       <Stack.Screen options={{ headerShown: false }} />
 
-      <View
-        className="mb-6 flex flex-row justify-between rounded-b-[50px] px-8 bg-brand dark:bg-brand-deep"
-        style={{ paddingTop: insets.top + 14, paddingBottom: 20 }}
-      >
-        <View>
-          <Text className="text-3xl font-display text-white">Settings</Text>
-          <Text className="text-xs font-body-medium text-white/80">
-            How Mochiku should behave
-          </Text>
-        </View>
-      </View>
+      <ScreenHeader
+        eyebrow="Preferences"
+        title="Settings"
+        subtitle="How Mochiku should behave"
+      />
 
       <ScrollView
         className="flex-1"
         contentContainerStyle={{
           paddingHorizontal: 20,
-          paddingBottom: insets.bottom + 128,
+          paddingTop: 24,
+          paddingBottom: insets.bottom + 136,
         }}
         showsVerticalScrollIndicator={false}
       >
-        <View className="mb-6">
-          <Text className="text-xs font-body-bold text-brand-ink dark:text-brand mb-2">
-            Your name
-          </Text>
+        <Reveal className="mb-7">
+          <SectionLabel index="01" label="Your name" />
 
-          <View className="bg-paper dark:bg-paper-dark rounded-2xl border border-line dark:border-line-dark overflow-hidden">
+          <View
+            className="overflow-hidden rounded-[24px] border-2 border-ink bg-paper"
+            style={softShadow}
+          >
             {editingName ? (
-              <View className="px-4 py-4 gap-3">
+              <View className="gap-3 px-4 py-4">
                 <TextInput
                   value={draftName}
                   onChangeText={setDraftName}
@@ -238,69 +247,86 @@ export default function Settings() {
                   placeholderTextColor={inkFaint}
                   maxLength={40}
                   accessibilityLabel="Your name"
-                  className="text-base font-body-medium text-ink dark:text-ink-dark bg-cream dark:bg-night border border-line dark:border-line-dark rounded-xl px-3 py-2.5"
+                  className="rounded-xl border-2 border-ink bg-cream px-3.5 py-2.5 font-body-medium text-base text-ink"
                 />
                 <View className="flex-row gap-2">
-                  <TouchableOpacity
-                    activeOpacity={0.75}
+                  <PressableScale
+                    scaleTo={0.96}
                     onPress={cancelNameEdit}
-                    className="flex-1 py-2.5 rounded-full bg-cream dark:bg-night border border-line dark:border-line-dark items-center"
+                    accessibilityRole="button"
+                    containerClassName="flex-1"
+                    className="items-center rounded-full border-2 border-ink bg-cream py-2.5"
                   >
-                    <Text className="text-sm font-body-bold text-ink-soft dark:text-ink-soft-dark">
+                    <Text className="font-body-bold text-sm text-ink">
                       Cancel
                     </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    activeOpacity={0.85}
+                  </PressableScale>
+                  <PressableScale
+                    scaleTo={0.96}
                     disabled={!draftName.trim() || savingName}
                     onPress={saveName}
-                    className={`flex-1 py-2.5 rounded-full items-center ${
-                      !draftName.trim() || savingName
-                        ? "bg-brand-soft"
-                        : "bg-brand"
+                    accessibilityRole="button"
+                    containerClassName="flex-1"
+                    className={`items-center rounded-full border-2 border-ink py-2.5 ${
+                      !draftName.trim() || savingName ? "bg-brand-soft" : "bg-brand"
                     }`}
                   >
                     <Text
-                      className={`text-sm font-body-bold ${
+                      className={`font-body-bold text-sm ${
                         !draftName.trim() || savingName
                           ? "text-ink-faint"
-                          : "text-white"
+                          : "text-night"
                       }`}
                     >
                       {savingName ? "Saving…" : "Save"}
                     </Text>
-                  </TouchableOpacity>
+                  </PressableScale>
                 </View>
               </View>
             ) : (
-              <TouchableOpacity
-                activeOpacity={0.75}
+              <PressableScale
+                scaleTo={0.985}
                 onPress={beginNameEdit}
                 accessibilityRole="button"
                 accessibilityLabel={`Name, ${name || "not set"}. Tap to change.`}
-                className="px-4 py-3.5 flex-row items-center justify-between"
+                className="flex-row items-center justify-between px-4 py-4"
               >
                 <View className="flex-row items-center gap-3">
-                  <Ionicons name="person-outline" size={18} color={brandInk} />
-                  <Text className="text-base font-body-medium text-ink dark:text-ink-dark">
-                    {name || "—"}
-                  </Text>
+                  <View className="h-10 w-10 items-center justify-center rounded-xl border-2 border-ink bg-brand">
+                    <Ionicons name="person-outline" size={18} color="#18131D" />
+                  </View>
+                  <View>
+                    <Text className="text-[10px] font-body-bold uppercase tracking-widest text-ink-faint">
+                      Mochiku calls you
+                    </Text>
+                    <Text className="font-display text-lg text-ink">
+                      {name || "Friend"}
+                    </Text>
+                  </View>
                 </View>
-                <Ionicons name="pencil-outline" size={14} color={inkFaint} />
-              </TouchableOpacity>
+                <View className="h-8 w-8 items-center justify-center rounded-full border-2 border-ink">
+                  <Ionicons name="pencil-outline" size={14} color={brandInk} />
+                </View>
+              </PressableScale>
             )}
           </View>
-        </View>
+        </Reveal>
 
-        <View className="mb-6">
-          <Text className="text-xs font-body-bold text-brand-ink dark:text-brand mb-2">
-            Dark mode
-          </Text>
+        <Reveal delay={50} className="mb-7">
+          <SectionLabel index="02" label="Appearance" />
 
-          <View className="bg-paper dark:bg-paper-dark rounded-2xl px-4 py-3.5 border border-line dark:border-line-dark flex-row items-center justify-between">
-            <Text className="text-base font-body-medium text-ink dark:text-ink-dark">
-              {dark ? "On" : "Off"}
-            </Text>
+          <View
+            className="flex-row items-center justify-between rounded-[24px] border-2 border-ink bg-paper px-4 py-3.5"
+            style={softShadow}
+          >
+            <View>
+              <Text className="font-heading text-base text-ink">
+                {dark ? "Night mode" : "Day mode"}
+              </Text>
+              <Text className="mt-0.5 text-xs font-body-medium text-ink-faint">
+                {dark ? "Warm dark surfaces" : "Warm cream paper"}
+              </Text>
+            </View>
             <Switch
               value={dark}
               onValueChange={handleDarkChange}
@@ -309,37 +335,46 @@ export default function Settings() {
               ios_backgroundColor={lineColor}
             />
           </View>
-        </View>
+        </Reveal>
 
-        <Text className="text-xs font-body-bold text-brand-ink dark:text-brand mb-2">
-          Reminder time
-        </Text>
+        <Reveal delay={90} className="mb-7">
+          <SectionLabel index="03" label="Reminder time" />
 
-        <TouchableOpacity
-          activeOpacity={0.8}
-          onPress={() => setShowPicker(true)}
-          className="bg-paper dark:bg-paper-dark rounded-2xl px-4 py-3.5 border border-line dark:border-line-dark flex-row items-center justify-between"
-        >
-          {Platform.OS === "ios" ? (
-            <DateTimePicker
-              value={time}
-              mode="time"
-              display="compact"
-              onValueChange={handleValueChange}
-              onDismiss={handleDismiss}
-              style={{ alignSelf: "flex-start" }}
-            />
-          ) : (
-            <Text className="text-base font-body-medium text-ink dark:text-ink-dark">
-              {time.toLocaleTimeString([], {
-                hour: "numeric",
-                minute: "2-digit",
-                hour12: true,
-              })}
-            </Text>
-          )}
-          <Ionicons name="time-outline" size={18} color={brandInk} />
-        </TouchableOpacity>
+          <PressableScale
+            scaleTo={0.985}
+            onPress={() => setShowPicker(true)}
+            accessibilityRole="button"
+            className="flex-row items-center justify-between rounded-[24px] border-2 border-ink bg-paper px-4 py-3.5"
+            style={softShadow}
+          >
+            {Platform.OS === "ios" ? (
+              <DateTimePicker
+                value={time}
+                mode="time"
+                display="compact"
+                onValueChange={handleValueChange}
+                onDismiss={handleDismiss}
+                style={{ alignSelf: "flex-start" }}
+              />
+            ) : (
+              <View>
+                <Text className="text-[10px] font-body-bold uppercase tracking-widest text-ink-faint">
+                  Daily nudge
+                </Text>
+                <Text className="font-display text-xl text-ink">
+                  {time.toLocaleTimeString([], {
+                    hour: "numeric",
+                    minute: "2-digit",
+                    hour12: true,
+                  })}
+                </Text>
+              </View>
+            )}
+            <View className="h-10 w-10 items-center justify-center rounded-xl border-2 border-ink bg-brand-soft">
+              <Ionicons name="time-outline" size={19} color={brandInk} />
+            </View>
+          </PressableScale>
+        </Reveal>
 
         {Platform.OS !== "ios" && showPicker && (
           <DateTimePicker
@@ -351,61 +386,73 @@ export default function Settings() {
           />
         )}
 
-        <Text className="text-xs font-body-bold text-brand-ink dark:text-brand mt-5 mb-2">
-          Remind me about
-        </Text>
-        <View className="mb-6">
+        <Reveal delay={120} className="mb-7">
+          <SectionLabel index="04" label="Remind me about" />
           <CategoryFilterChips
             selected={categories}
             onChange={(next) => {
               setCategories(next);
             }}
           />
-        </View>
+        </Reveal>
 
-        <Text className="text-xs font-body-bold text-brand-ink dark:text-brand mb-2">
-          Mochiku's language
-        </Text>
-        <View className="bg-paper dark:bg-paper-dark rounded-2xl border border-line dark:border-line-dark overflow-hidden mb-6">
-          {MASCOT_LANGS.map((l, i) => (
-            <View key={l.code}>
-              {i > 0 && <View className="h-px bg-line dark:bg-line-dark" />}
-              <TouchableOpacity
-                activeOpacity={0.75}
-                onPress={() => {
-                  setLang(l.code);
-                }}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: lang === l.code }}
-                className="px-4 py-3.5 flex-row items-center justify-between"
-              >
-                <Text className="text-base font-body-medium text-ink dark:text-ink-dark">
-                  {l.label}
-                </Text>
-                {lang === l.code && (
-                  <Ionicons
-                    name="checkmark-circle"
-                    size={20}
-                    color={brandInk}
-                  />
-                )}
-              </TouchableOpacity>
-            </View>
-          ))}
-        </View>
-        <Text className="text-xs font-body text-ink-faint dark:text-ink-faint-dark mb-6">
-          This changes what Mochiku says when he greets you. The rest of the app
-          stays in English.
-        </Text>
+        <Reveal delay={160} className="mb-7">
+          <SectionLabel index="05" label="Mochiku's language" />
+          <View
+            className="mb-3 overflow-hidden rounded-[24px] border-2 border-ink bg-paper"
+            style={softShadow}
+          >
+            {MASCOT_LANGS.map((l, i) => {
+              const active = lang === l.code;
+              return (
+                <View key={l.code}>
+                  {i > 0 && <View className="mx-4 h-0.5 bg-line" />}
+                  <PressableScale
+                    scaleTo={0.985}
+                    onPress={() => {
+                      setLang(l.code);
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: active }}
+                    className={`flex-row items-center justify-between px-4 py-3.5 ${
+                      active ? "bg-brand-soft" : "bg-paper"
+                    }`}
+                  >
+                    <Text
+                      className={`font-heading text-base ${
+                        active ? "text-ink" : "text-ink-soft"
+                      }`}
+                    >
+                      {l.label}
+                    </Text>
+                    <View
+                      className={`h-6 w-6 items-center justify-center rounded-full border-2 border-ink ${
+                        active ? "bg-brand" : "bg-transparent"
+                      }`}
+                    >
+                      {active && (
+                        <Ionicons name="checkmark" size={14} color="#18131D" />
+                      )}
+                    </View>
+                  </PressableScale>
+                </View>
+              );
+            })}
+          </View>
+          <Text className="text-xs font-body-medium leading-relaxed text-ink-faint">
+            This changes what Mochiku says when he greets you. The rest of the
+            app stays in English.
+          </Text>
+        </Reveal>
 
-        <View className="flex-row items-start gap-2 px-1">
+        <View className="flex-row items-start gap-2 border-t-2 border-dashed border-line px-1 pt-5">
           <Ionicons
             name="information-circle-outline"
             size={16}
             color={inkFaint}
             style={{ marginTop: 1 }}
           />
-          <Text className="text-xs font-body text-ink-faint dark:text-ink-faint-dark flex-1">
+          <Text className="flex-1 text-xs font-body-medium leading-relaxed text-ink-faint">
             Everything Mochiku remembers stays on this device.
           </Text>
         </View>

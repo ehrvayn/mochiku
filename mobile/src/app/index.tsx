@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { router, Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import Storage from "expo-sqlite/kv-store";
 import { useEffect, useRef, useState } from "react";
 import { savePhotoPermanently } from "../services/photos";
@@ -23,9 +24,11 @@ import {
   AppState,
   Linking,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
+import PressableScale from "../components/ui/PressableScale";
+import Reveal from "../components/ui/Reveal";
 
 import {
   getNotificationPermissionStatus,
@@ -73,11 +76,17 @@ function StatusPopup({
 }) {
   const scale = useRef(new Animated.Value(0.85)).current;
   const opacity = useRef(new Animated.Value(0)).current;
+  const reduceMotion = useReducedMotion();
   const brand = useThemeColor("brand", "#FF8A4C");
   const calmInk = useThemeColor("calm-ink", "#1F8A6B");
   const soonInk = useThemeColor("soon-ink", "#9A6400");
 
   useEffect(() => {
+    if (reduceMotion) {
+      scale.setValue(1);
+      opacity.setValue(1);
+      return;
+    }
     Animated.parallel([
       Animated.spring(scale, {
         toValue: 1,
@@ -90,7 +99,7 @@ function StatusPopup({
         useNativeDriver: true,
       }),
     ]).start();
-  }, [scale, opacity]);
+  }, [scale, opacity, reduceMotion]);
 
   const busy = status === "processing";
 
@@ -114,7 +123,7 @@ function StatusPopup({
       >
         <Mochiku mood={STATUS_MOOD[status]} height={200} width={140} />
 
-        <View className="flex-row items-center gap-2 bg-paper rounded-3xl px-5 py-3 max-w-[300px]">
+        <View className="max-w-[310px] flex-row items-center gap-2 rounded-[22px] border-2 border-ink bg-paper px-5 py-3.5">
           {busy && <ActivityIndicator size="small" color={brand} />}
           {status === "done" && (
             <Ionicons name="checkmark-circle" size={20} color={calmInk} />
@@ -122,7 +131,7 @@ function StatusPopup({
           {status === "error" && (
             <Ionicons name="alert-circle" size={20} color={soonInk} />
           )}
-          <Text className="flex-shrink text-ink text-sm font-body-bold text-center">
+          <Text className="flex-shrink text-center text-sm font-body-bold text-ink">
             {status === "error" && message ? message : STATUS_COPY[status]}
           </Text>
         </View>
@@ -191,7 +200,8 @@ export default function CameraScreen() {
 
   if (!permission || notifStatus === null) {
     return (
-      <View className="flex-1 bg-black">
+      <View className="flex-1 bg-night">
+        <StatusBar style="light" />
         <Stack.Screen options={{ headerShown: false }} />
       </View>
     );
@@ -199,13 +209,9 @@ export default function CameraScreen() {
 
   if (!permission.granted || (!asked && notifStatus !== "granted")) {
     return (
-      <View
-        className="flex-1 bg-cream"
-        style={{
-          paddingTop: insets.top + 16,
-          paddingBottom: insets.bottom + 16,
-        }}
-      >
+      <View className="flex-1 bg-cream">
+        <StatusBar style="dark" />
+        <Stack.Screen options={{ headerShown: false }} />
         <AllowAccess onAllow={handleAllowAll} />
       </View>
     );
@@ -292,6 +298,7 @@ export default function CameraScreen() {
 
   return (
     <View className="flex-1 bg-night">
+      <StatusBar style="light" />
       <Stack.Screen options={{ headerShown: false }} />
 
       <GestureDetector gesture={pinch}>
@@ -314,109 +321,160 @@ export default function CameraScreen() {
           paddingBottom: insets.bottom + 24,
         }}
       >
-        <View className="flex-row items-center justify-between px-5">
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={() => setFlash(flash === "off" ? "on" : "off")}
-            className="w-14 h-14 rounded-2xl bg-black/40 border border-white/30 items-center justify-center"
-          >
-            <Ionicons
-              name={flash === "on" ? "flash" : "flash-off"}
-              size={20}
-              color={flash === "on" ? "#fde047" : "#fff"}
-            />
-          </TouchableOpacity>
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={() => router.push("/library")}
-            className="w-14 h-14 rounded-2xl bg-black/40 border border-white/30 items-center justify-center"
-          >
-            <Ionicons name="home" size={20} color="#fff" />
-          </TouchableOpacity>
-        </View>
+        <Reveal variant="fade" duration={240}>
+          <View className="flex-row items-center justify-between px-5">
+            <PressableScale
+              scaleTo={0.9}
+              onPress={() => setFlash(flash === "off" ? "on" : "off")}
+              accessibilityRole="button"
+              accessibilityLabel={
+                flash === "on" ? "Turn flash off" : "Turn flash on"
+              }
+              className={`h-12 w-12 items-center justify-center rounded-full border-2 ${
+                flash === "on"
+                  ? "border-night bg-brand"
+                  : "border-white/30 bg-black/50"
+              }`}
+            >
+              <Ionicons
+                name={flash === "on" ? "flash" : "flash-off"}
+                size={19}
+                color={flash === "on" ? "#18131D" : "#FFF6E8"}
+              />
+            </PressableScale>
+
+            <View
+              accessible={false}
+              className="flex-row items-center gap-2 rounded-full border-2 border-night bg-brand px-4 py-2"
+            >
+              <View className="h-2 w-2 rounded-full bg-night" />
+              <Text className="font-display text-xs uppercase tracking-widest text-night">
+                Mochiku
+              </Text>
+            </View>
+
+            <PressableScale
+              scaleTo={0.9}
+              onPress={() => router.push("/library")}
+              accessibilityRole="button"
+              accessibilityLabel="Open library"
+              className="h-12 w-12 items-center justify-center rounded-full border-2 border-white/30 bg-black/50"
+            >
+              <Ionicons name="albums-outline" size={20} color="#FFF6E8" />
+            </PressableScale>
+          </View>
+        </Reveal>
 
         <View
           pointerEvents="none"
-          className="flex-1 items-center justify-center px-10"
+          className="flex-1 items-center justify-center px-8"
         >
-          <View className="w-full aspect-[3/4] max-h-[70%]">
-            <Corner className="top-0 left-0 border-t-4 border-l-4 rounded-tl-2xl" />
-            <Corner className="top-0 right-0 border-t-4 border-r-4 rounded-tr-2xl" />
-            <Corner className="bottom-0 left-0 border-b-4 border-l-4 rounded-bl-2xl" />
-            <Corner className="bottom-0 right-0 border-b-4 border-r-4 rounded-br-2xl" />
-          </View>
+          <Reveal
+            variant="zoom"
+            delay={80}
+            className="flex items-center justify-center w-full"
+          >
+            <View className="aspect-[3/4] w-full max-h-[70%]">
+              <Corner className="left-0 top-0 rounded-tl-2xl border-l-4 border-t-4" />
+              <Corner className="right-0 top-0 rounded-tr-2xl border-r-4 border-t-4" />
+              <Corner className="bottom-0 left-0 rounded-bl-2xl border-b-4 border-l-4" />
+              <Corner className="bottom-0 right-0 rounded-br-2xl border-b-4 border-r-4" />
+            </View>
+          </Reveal>
 
-          <View className="mt-5 h-9 justify-center">
+          <View className="mt-5 h-10 items-center justify-center">
             {status === "idle" && (
-              <Text className="text-white/80 text-sm font-body-medium">
-                Fit the document inside the frame
-              </Text>
+              <View className="rounded-full border border-white/25 bg-black/50 px-4 py-2">
+                <Text className="text-xs font-body-bold text-white/90">
+                  Fit the document inside the frame
+                </Text>
+              </View>
             )}
           </View>
         </View>
 
-        <View className="flex-row justify-center gap-2 mb-5">
-          {ZOOM_STEPS.map((z) => {
-            const active = Math.abs(zoom - z.value) < 0.07;
-            return (
-              <TouchableOpacity
-                key={z.label}
-                activeOpacity={0.7}
-                onPress={() => setZoom(z.value)}
-                className={`w-11 h-11 rounded-full items-center justify-center ${
-                  active ? "bg-white" : "bg-black/40"
-                }`}
-              >
-                <Text
-                  className={`text-sm font-body-bold ${
-                    active ? "text-ink" : "text-white"
+        <Reveal variant="down" delay={120}>
+          <View className="mb-5 flex-row justify-center gap-2">
+            {ZOOM_STEPS.map((z) => {
+              const active = Math.abs(zoom - z.value) < 0.07;
+              return (
+                <PressableScale
+                  key={z.label}
+                  scaleTo={0.88}
+                  onPress={() => setZoom(z.value)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={`Zoom ${z.label}`}
+                  className={`h-10 w-12 items-center justify-center rounded-full border-2 ${
+                    active
+                      ? "border-night bg-brand"
+                      : "border-white/30 bg-black/50"
                   }`}
                 >
-                  {z.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+                  <Text
+                    className={`text-sm font-body-bold ${
+                      active ? "text-night" : "text-white"
+                    }`}
+                  >
+                    {z.label}
+                  </Text>
+                </PressableScale>
+              );
+            })}
+          </View>
 
-        <View className="flex-row items-center justify-between px-8">
-          <TouchableOpacity
-            activeOpacity={0.7}
-            disabled={locked}
-            onPress={pickFromGallery}
-            className="w-14 h-14 rounded-2xl bg-black/40 border border-white/30 items-center justify-center"
-          >
-            <Ionicons name="images-outline" size={22} color="#fff" />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            activeOpacity={0.8}
-            disabled={locked}
-            onPress={snap}
-            className="w-20 h-20 rounded-full border-4 border-white items-center justify-center"
-          >
-            <View
-              className={`w-[60px] h-[60px] rounded-full items-center justify-center ${
-                locked ? "bg-white/60" : "bg-white"
-              }`}
+          <View className="flex-row items-center justify-between px-8">
+            <PressableScale
+              scaleTo={0.9}
+              disabled={locked}
+              onPress={pickFromGallery}
+              accessibilityRole="button"
+              accessibilityLabel="Pick from gallery"
+              className="h-14 w-14 items-center justify-center rounded-full border-2 border-white/30 bg-black/50"
             >
-              {busy && <ActivityIndicator color={brandTint} />}
-            </View>
-          </TouchableOpacity>
+              <Ionicons name="images-outline" size={22} color="#FFF6E8" />
+            </PressableScale>
 
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={flip}
-            className="w-14 h-14 rounded-2xl bg-black/40 border border-white/30 items-center justify-center"
-          >
-            <Ionicons name="camera-reverse-outline" size={24} color="#fff" />
-          </TouchableOpacity>
-        </View>
+            <PressableScale
+              scaleTo={0.9}
+              disabled={locked}
+              onPress={snap}
+              accessibilityRole="button"
+              accessibilityLabel="Take photo"
+              accessibilityState={{ disabled: locked, busy }}
+              className="h-[86px] w-[86px] items-center justify-center rounded-full border-4 border-white bg-black/40"
+            >
+              <View
+                className={`h-[66px] w-[66px] items-center justify-center rounded-full border-2 border-night ${
+                  locked ? "bg-brand/50" : "bg-brand"
+                }`}
+              >
+                {busy ? (
+                  <ActivityIndicator color="#18131D" />
+                ) : (
+                  <Ionicons name="camera" size={28} color="#18131D" />
+                )}
+              </View>
+            </PressableScale>
 
-        {status !== "idle" && (
-          <StatusPopup status={status} message={errorText} />
-        )}
+            <PressableScale
+              scaleTo={0.9}
+              onPress={flip}
+              accessibilityRole="button"
+              accessibilityLabel="Flip camera"
+              className="h-14 w-14 items-center justify-center rounded-full border-2 border-white/30 bg-black/50"
+            >
+              <Ionicons
+                name="camera-reverse-outline"
+                size={24}
+                color="#FFF6E8"
+              />
+            </PressableScale>
+          </View>
+        </Reveal>
       </View>
+
+      {status !== "idle" && <StatusPopup status={status} message={errorText} />}
     </View>
   );
 }

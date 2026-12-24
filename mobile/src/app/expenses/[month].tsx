@@ -1,18 +1,13 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Stack,
-  router,
-  useFocusEffect,
-  useLocalSearchParams,
-} from "expo-router";
+import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo } from "react";
-import { FlatList, Text, TouchableOpacity, View } from "react-native";
+import { FlatList, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useColorScheme } from "nativewind";
 import LibraryItemRow from "../../components/LibraryItemRow";
 import ExpensesEmptyState from "../../components/expenses/ExpensesEmptyState";
 import Skeleton from "../../components/ui/Skeleton";
+import Reveal from "../../components/ui/Reveal";
+import ScreenHeader from "../../components/ui/ScreenHeader";
 import { getExpenseItemsByMonth } from "../../db/expenses";
 import { Item } from "../../types/item";
 import { dateKeyFromTimestamp } from "../../utils/expenseDate";
@@ -27,8 +22,6 @@ const EMPTY_ITEMS: Item[] = [];
 
 export default function ExpenseMonth() {
   const insets = useSafeAreaInsets();
-  const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === "dark";
   const { month: rawMonth } = useLocalSearchParams<{ month: string }>();
   // Internal links always pass YYYY-MM, but a hand-edited deep link should not
   // leave the screen showing one label with another month's items.
@@ -58,52 +51,44 @@ export default function ExpenseMonth() {
     [items],
   );
 
-  const header = (
-    <View
-      className={`rounded-b-[50px] px-5 pb-5 ${
-        isDark ? "bg-brand-deep" : "bg-brand"
-      }`}
-      style={{ paddingTop: insets.top + 14 }}
-    >
-      <View className="flex-row items-center gap-3">
-        <TouchableOpacity
-          activeOpacity={0.75}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          onPress={() =>
-            router.canGoBack()
-              ? router.back()
-              : router.replace("/expenses")
-          }
-          className="w-10 h-10 rounded-full bg-cream/20 items-center justify-center"
-        >
-          <Ionicons name="arrow-back" size={20} color="#fff" />
-        </TouchableOpacity>
-
-        <View className="flex-1">
-          <Text className="text-2xl font-display text-white">
-            {monthLabel(month)}
-          </Text>
-          <Text className="text-xs font-body-medium text-white/80">
-            {isLoading
-              ? "Adding it up…"
-              : `${items.length} ${items.length === 1 ? "item" : "items"} · ${formatPeso(totalMinor)}`}
-          </Text>
-        </View>
-      </View>
-    </View>
-  );
+  const goBack = () =>
+    router.canGoBack() ? router.back() : router.replace("/expenses");
 
   return (
-    <View className="flex-1 bg-cream dark:bg-night">
+    <View className="flex-1 bg-cream">
       <Stack.Screen options={{ headerShown: false }} />
 
-      {header}
+      <ScreenHeader
+        eyebrow="Spending ledger"
+        title={monthLabel(month)}
+        subtitle={
+          isLoading
+            ? "Adding it up..."
+            : `${items.length} ${items.length === 1 ? "item" : "items"} · ${formatPeso(totalMinor)}`
+        }
+        onBack={goBack}
+        right={
+          <View
+            className="items-center rounded-2xl border-2 border-night bg-brand px-3 py-2"
+            style={{ transform: [{ rotate: "-3deg" }] }}
+          >
+            <Text className="font-display text-2xl leading-none text-night">
+              {isLoading ? "..." : items.length}
+            </Text>
+            <Text className="mt-1 text-[9px] font-body-bold uppercase tracking-widest text-night">
+              {items.length === 1 ? "item" : "items"}
+            </Text>
+          </View>
+        }
+      />
 
       {isLoading ? (
-        <View className="px-5 pt-5 gap-3">
+        <View className="gap-3 px-5 pt-5">
           {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-[100px] rounded-3xl" />
+            <Skeleton
+              key={i}
+              className="h-[102px] rounded-[24px] border-2 border-ink"
+            />
           ))}
         </View>
       ) : (
@@ -115,31 +100,36 @@ export default function ExpenseMonth() {
             paddingHorizontal: 20,
             paddingTop: 20,
             paddingBottom: insets.bottom + 40,
+            flexGrow: 1,
           }}
           ListEmptyComponent={
-            <ExpensesEmptyState
-              compact
-              mood="idle"
-              title={`Nothing in ${monthLabel(month)}`}
-              body="No bills or receipts with a readable amount landed in this month."
-            />
+            <Reveal variant="fade">
+              <ExpensesEmptyState
+                compact
+                mood="idle"
+                title={`Nothing in ${monthLabel(month)}`}
+                body="No bills or receipts with a readable amount landed in this month."
+              />
+            </Reveal>
           }
-          renderItem={({ item }) => (
-            <LibraryItemRow
-              item={item}
-              amountLabel={formatPeso(item.amount_minor ?? 0)}
-              metaLabel={shortDateLabelFromKey(
-                item.expense_date ??
-                  dateKeyFromTimestamp(item.created_at) ??
-                  "",
-              )}
-              onPress={() =>
-                router.push({
-                  pathname: "/item/[id]",
-                  params: { id: item.id },
-                })
-              }
-            />
+          renderItem={({ item, index }) => (
+            <Reveal duration={220} delay={Math.min(index, 8) * 35}>
+              <LibraryItemRow
+                item={item}
+                amountLabel={formatPeso(item.amount_minor ?? 0)}
+                metaLabel={shortDateLabelFromKey(
+                  item.expense_date ??
+                    dateKeyFromTimestamp(item.created_at) ??
+                    "",
+                )}
+                onPress={() =>
+                  router.push({
+                    pathname: "/item/[id]",
+                    params: { id: item.id },
+                  })
+                }
+              />
+            </Reveal>
           )}
         />
       )}

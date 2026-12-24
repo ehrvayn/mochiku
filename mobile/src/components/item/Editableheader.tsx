@@ -1,14 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useState } from "react";
-import {
-  Platform,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Platform, Text, TextInput, View } from "react-native";
 import { useThemeColor } from "../../theme";
+import PressableScale from "../ui/PressableScale";
 
 export default function EditableHeader({
   title,
@@ -24,9 +19,9 @@ export default function EditableHeader({
   deadlineLow: boolean;
 }) {
   const [showAndroidPicker, setShowAndroidPicker] = useState(false);
-  const brandInk = useThemeColor("brand-ink", "#C2531A");
-  const inkFaint = useThemeColor("ink-faint", "#A39DB0");
-  const soonInk = useThemeColor("soon-ink", "#9A6400");
+  const brandInk = useThemeColor("brand-ink", "#B03F0D");
+  const inkFaint = useThemeColor("ink-faint", "#6F657D");
+  const soonInk = useThemeColor("soon-ink", "#845200");
 
   const handleValueChange = (_event: unknown, date: Date) => {
     setShowAndroidPicker(false);
@@ -39,28 +34,29 @@ export default function EditableHeader({
 
   return (
     <View className="gap-4">
-      <View className="gap-1.5">
-        <Text className="text-xs font-body-bold text-ink-soft uppercase tracking-wider">
+      <View className="gap-2">
+        <Text className="text-[10px] font-body-bold uppercase tracking-widest text-ink-soft">
           Title
         </Text>
         <TextInput
-          className="text-lg font-heading text-ink bg-cream/60 border border-line rounded-2xl px-4 py-3"
+          className="rounded-2xl border-2 border-ink bg-cream px-4 py-3 text-lg font-heading text-ink"
           value={title}
           onChangeText={onTitleChange}
           placeholder="Untitled"
           placeholderTextColor={inkFaint}
+          accessibilityLabel="Item title"
         />
       </View>
 
-      <View className="gap-1.5">
+      <View className="gap-2">
         <View className="flex-row items-center justify-between">
-          <Text className="text-xs font-body-bold text-ink-soft uppercase tracking-wider">
+          <Text className="text-[10px] font-body-bold uppercase tracking-widest text-ink-soft">
             Deadline
           </Text>
           {deadlineLow && (
             <View className="flex-row items-center gap-1">
               <Ionicons name="help-circle-outline" size={14} color={soonInk} />
-              <Text className="text-xs font-body-bold text-soon-ink">
+              <Text className="text-[11px] font-body-bold text-soon-ink">
                 Double-check date
               </Text>
             </View>
@@ -68,50 +64,56 @@ export default function EditableHeader({
         </View>
 
         {deadline ? (
-          <TouchableOpacity onPress={() => setShowAndroidPicker(true)}>
-            <View
-              className={`flex-row items-center justify-between rounded-2xl px-4 py-3 border ${
-                deadlineLow
-                  ? "bg-soon-soft border-dashed border-soon"
-                  : "bg-cream/60 border-line"
-              }`}
-            >
-              {Platform.OS === "ios" ? (
-                <DateTimePicker
-                  value={deadline}
-                  mode="date"
-                  display="compact"
-                  onValueChange={handleValueChange}
-                  onDismiss={handleDismiss}
-                />
-              ) : (
-                <>
-                  <Text className="text-base font-body-medium text-ink">
-                    {deadline.toDateString()}
-                  </Text>
-                  <Ionicons name="calendar-outline" size={18} color={brandInk} />
-                  {showAndroidPicker && (
-                    <DateTimePicker
-                      value={deadline}
-                      mode="date"
-                      onValueChange={handleValueChange}
-                      onDismiss={handleDismiss}
-                    />
-                  )}
-                </>
-              )}
-            </View>
-          </TouchableOpacity>
+          <PressableScale
+            scaleTo={0.985}
+            onPress={() => setShowAndroidPicker(true)}
+            accessibilityRole="button"
+            accessibilityLabel={`Deadline ${deadline.toDateString()}. Tap to change.`}
+            className={`flex-row items-center justify-between rounded-2xl border-2 px-4 py-3 ${
+              deadlineLow
+                ? "border-dashed border-soon-ink bg-soon-soft"
+                : "border-ink bg-cream"
+            }`}
+          >
+            {Platform.OS === "ios" ? (
+              <DateTimePicker
+                value={deadline}
+                mode="date"
+                display="compact"
+                onValueChange={handleValueChange}
+                onDismiss={handleDismiss}
+              />
+            ) : (
+              <>
+                <Text className="font-body-medium text-base text-ink">
+                  {deadline.toDateString()}
+                </Text>
+                <View className="h-9 w-9 items-center justify-center rounded-xl border-2 border-ink bg-brand-soft">
+                  <Ionicons name="calendar-outline" size={17} color={brandInk} />
+                </View>
+                {showAndroidPicker && (
+                  <DateTimePicker
+                    value={deadline}
+                    mode="date"
+                    onValueChange={handleValueChange}
+                    onDismiss={handleDismiss}
+                  />
+                )}
+              </>
+            )}
+          </PressableScale>
         ) : (
-          <TouchableOpacity
-            className="bg-cream/40 border border-dashed border-brand/40 rounded-2xl px-4 py-3.5 items-center justify-center flex-row gap-2"
+          <PressableScale
+            scaleTo={0.985}
             onPress={() => onDeadlineChange(new Date())}
+            accessibilityRole="button"
+            className="flex-row items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-brand-ink bg-brand-soft px-4 py-3.5"
           >
             <Ionicons name="add-circle-outline" size={18} color={brandInk} />
-            <Text className="text-sm font-body-bold text-brand">
+            <Text className="text-sm font-body-bold text-brand-ink">
               Add deadline
             </Text>
-          </TouchableOpacity>
+          </PressableScale>
         )}
       </View>
     </View>

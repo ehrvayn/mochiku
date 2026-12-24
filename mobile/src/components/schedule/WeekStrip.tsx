@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { getTone } from "../../constants/tones";
+import { getTone, softShadow } from "../../constants/tones";
 import { useThemeColor } from "../../theme";
 import { Item } from "../../types/item";
 import { openItem } from "./ScheduleParts";
@@ -31,8 +31,8 @@ export type WeekStripProps = {
 };
 
 export default function WeekStrip({ items, disabled }: WeekStripProps) {
-  const brandInk = useThemeColor("brand-ink", "#C2531A");
-  const inkFaint = useThemeColor("ink-faint", "#A39DB0");
+  const brandInk = useThemeColor("brand-ink", "#B03F0D");
+  const inkFaint = useThemeColor("ink-faint", "#7A7088");
 
   const today = new Date();
   const todayStart = startOfDay(today);
@@ -110,45 +110,47 @@ export default function WeekStrip({ items, disabled }: WeekStripProps) {
   });
 
   return (
-    // Strip and day list are one card, not two: they answer a single
-    // question. A hairline separates them instead of a second border.
-    <View className="px-5 pt-4 pb-5">
-      <View className="bg-paper dark:bg-paper-dark border border-line dark:border-line-dark rounded-3xl px-3 pt-3.5 pb-3">
-        <View className="flex-row items-baseline justify-between px-1 mb-3">
-          <Text className="text-[11px] font-body-bold text-ink-faint dark:text-ink-faint-dark uppercase tracking-wider">
-            This week
-          </Text>
-          <Text className="text-[11px] font-body-medium text-ink-faint dark:text-ink-faint-dark">
+    <View className="px-5 pt-5 pb-4">
+      <View
+        className="rounded-[28px] border-2 border-ink bg-paper px-4 pt-4 pb-4"
+        style={softShadow}
+      >
+        <View className="mb-4 flex-row items-center justify-between">
+          <View className="flex-row items-center gap-2">
+            <View className="h-2.5 w-2.5 rounded-[3px] bg-brand" />
+            <Text className="text-[10px] font-body-bold uppercase tracking-widest text-ink">
+              This week
+            </Text>
+          </View>
+          <Text className="text-[11px] font-body-bold text-ink-soft">
             {weekLabel}
           </Text>
         </View>
 
-        <View className="flex-row justify-between px-0.5">
+        <View className="flex-row justify-between">
           {days.map((day) => {
             const count = (byDay.get(day.k) ?? []).length;
             const dots = Math.min(count, MAX_DOTS);
             const overflow = count - dots;
             const isActive = day.k === activeKey;
 
-            // The card behind these is `paper`, so unselected discs use the
-            // app background to stay visible instead of vanishing into it.
             let discClass =
-              "bg-cream dark:bg-night border border-line dark:border-line-dark";
-            if (isActive) discClass = "bg-brand";
-            else if (day.isToday) discClass = "bg-transparent border-2 border-brand";
-            else if (day.isPast) discClass = "bg-transparent";
+              "border-2 border-line bg-cream";
+            if (isActive) discClass = "border-2 border-ink bg-brand";
+            else if (day.isToday) discClass = "border-2 border-brand bg-transparent";
+            else if (day.isPast) discClass = "border-2 border-transparent bg-transparent";
 
             const numClass = isActive
-              ? "text-white"
+              ? "text-night"
               : day.isPast
-                ? "text-ink-faint/40"
-                : "text-ink dark:text-ink-dark";
+                ? "text-ink-faint/50"
+                : "text-ink";
 
             const labelClass = isActive || day.isToday
               ? "text-brand-ink"
               : day.isPast
-                ? "text-ink-faint/40"
-                : "text-ink-soft dark:text-ink-soft-dark";
+                ? "text-ink-faint/50"
+                : "text-ink-soft";
 
             return (
               <Pressable
@@ -175,9 +177,9 @@ export default function WeekStrip({ items, disabled }: WeekStripProps) {
                 </Text>
 
                 <View
-                  className={`w-9 h-9 rounded-full items-center justify-center ${discClass}`}
+                  className={`h-9 w-9 items-center justify-center rounded-xl ${discClass}`}
                 >
-                  <Text className={`text-sm font-heading ${numClass}`}>
+                  <Text className={`text-sm font-display ${numClass}`}>
                     {day.date.getDate()}
                   </Text>
                 </View>
@@ -197,7 +199,7 @@ export default function WeekStrip({ items, disabled }: WeekStripProps) {
                     Array.from({ length: dots }, (_, i) => (
                       <View
                         key={i}
-                        className={`w-1.5 h-1.5 rounded-full ${
+                        className={`h-1.5 w-1.5 rounded-full ${
                           isActive ? "bg-brand" : "bg-brand/60"
                         }`}
                       />
@@ -209,7 +211,7 @@ export default function WeekStrip({ items, disabled }: WeekStripProps) {
           })}
         </View>
 
-        {/* Day detail, joined to the strip above by a hairline. */}
+        {/* Day detail, joined to the strip above by a dashed rule. */}
         <View
           accessible
           accessibilityLiveRegion="polite"
@@ -220,26 +222,24 @@ export default function WeekStrip({ items, disabled }: WeekStripProps) {
                   activeItems.length === 1 ? "" : "s"
                 } scheduled.`
           }`}
-          className="mt-2.5 pt-2.5 border-t border-line/70 dark:border-line-dark/70 px-1"
+          className="mt-4 border-t-2 border-dashed border-line px-0.5 pt-3"
         >
           {activeItems.length === 0 ? (
-            // One line instead of a label plus a message: an empty day
-            // should not occupy the same height as a day with items.
             <View className="flex-row items-baseline justify-between gap-2">
-              <Text className="text-[11px] font-body-bold text-ink-faint dark:text-ink-faint-dark uppercase tracking-wider">
+              <Text className="text-[10px] font-body-bold uppercase tracking-widest text-ink-faint">
                 {activeLabel}
               </Text>
-              <Text className="text-[12px] font-body-medium text-ink-faint dark:text-ink-faint-dark">
+              <Text className="text-[12px] font-body-medium text-ink-faint">
                 Nothing scheduled
               </Text>
             </View>
           ) : (
             <>
-              <Text className="text-[11px] font-body-bold text-ink-faint dark:text-ink-faint-dark uppercase tracking-wider">
+              <Text className="text-[10px] font-body-bold uppercase tracking-widest text-ink-faint">
                 {activeLabel}
               </Text>
 
-              <View className="mt-1">
+              <View className="mt-1.5">
                 {visibleItems.map((item, i) => {
                   const daysLeft = Math.round(
                     (startOfDay(new Date(item.deadline_at!)) - todayStart) /
@@ -256,20 +256,18 @@ export default function WeekStrip({ items, disabled }: WeekStripProps) {
                       accessibilityRole="button"
                       accessibilityLabel={item.title ?? "Untitled"}
                       className={`flex-row items-center gap-3 py-2.5 ${
-                        last
-                          ? ""
-                          : "border-b border-line/60 dark:border-line-dark/60"
+                        last ? "" : "border-b border-line"
                       } ${disabled ? "opacity-60" : ""}`}
                     >
                       <View className="flex-1">
                         <Text
-                          className="text-sm font-heading text-ink dark:text-ink-dark"
+                          className="text-sm font-heading text-ink"
                           numberOfLines={1}
                         >
                           {item.title ?? "Untitled"}
                         </Text>
                         <Text
-                          className={`text-[11px] font-body-bold mt-0.5 ${tone.text}`}
+                          className={`mt-0.5 text-[11px] font-body-bold ${tone.text}`}
                         >
                           {daysLeft === 0
                             ? "Due today"
@@ -281,9 +279,9 @@ export default function WeekStrip({ items, disabled }: WeekStripProps) {
                         </Text>
                       </View>
                       <Ionicons
-                        name="chevron-forward"
+                        name="arrow-forward"
                         size={16}
-                        color={inkFaint}
+                        color={brandInk}
                       />
                     </Pressable>
                   );
@@ -297,7 +295,7 @@ export default function WeekStrip({ items, disabled }: WeekStripProps) {
                     accessibilityLabel={`Show ${hidden} more item${
                       hidden === 1 ? "" : "s"
                     }`}
-                    className="flex-row items-center justify-center gap-1 pt-2.5 pb-0.5"
+                    className="flex-row items-center justify-center gap-1 pb-0.5 pt-2.5"
                   >
                     <Text className="text-xs font-body-bold text-brand-ink">
                       Show {hidden} more
@@ -312,7 +310,7 @@ export default function WeekStrip({ items, disabled }: WeekStripProps) {
                     disabled={disabled}
                     accessibilityRole="button"
                     accessibilityLabel="Collapse list"
-                    className="flex-row items-center justify-center gap-1 pt-2.5 pb-0.5"
+                    className="flex-row items-center justify-center gap-1 pb-0.5 pt-2.5"
                   >
                     <Text className="text-xs font-body-bold text-brand-ink">
                       Show less

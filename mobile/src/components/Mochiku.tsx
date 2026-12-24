@@ -1,4 +1,5 @@
 import { Image } from "react-native";
+import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 
 export type Mood =
   | "idle"
@@ -27,10 +28,14 @@ export default function Mochiku({
   width?: number;
 }) {
   return (
-    <Image
-      source={IMAGES[mood]}
-      style={{ width: width, height: height }}
-      resizeMode="contain"
-    />
+    <Animated.View
+      entering={FadeIn.duration(220).reduceMotion(ReduceMotion.System)}
+    >
+      <Image
+        source={IMAGES[mood]}
+        style={{ width: width, height: height }}
+        resizeMode="contain"
+      />
+    </Animated.View>
   );
 }

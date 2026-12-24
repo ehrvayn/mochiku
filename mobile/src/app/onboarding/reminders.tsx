@@ -2,10 +2,11 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { Ionicons } from "@expo/vector-icons";
 import { router, Stack } from "expo-router";
 import { useState } from "react";
-import { Platform, Text, TouchableOpacity, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 import { OnboardingShell } from "../../components/onboarding/OnboardingShell";
+import PressableScale from "../../components/ui/PressableScale";
 import { updateUser } from "../../db/user";
-import { useThemeColor } from "../../theme";
+import { softShadow } from "../../constants/tones";
 
 function toHHMM(date: Date) {
   const h = `${date.getHours()}`.padStart(2, "0");
@@ -21,7 +22,6 @@ export default function Reminders() {
   });
   const [showAndroidPicker, setShowAndroidPicker] = useState(false);
   const [saving, setSaving] = useState(false);
-  const brandInk = useThemeColor("brand-ink", "#C2531A");
 
   const handleValueChange = (_event: unknown, selected: Date) => {
     if (Platform.OS === "android") setShowAndroidPicker(false);
@@ -57,14 +57,17 @@ export default function Reminders() {
         onBack={() => router.back()}
       >
         <View className="mt-8">
-          <Text className="text-xs font-body-bold text-brand-ink mb-2">
+          <Text className="mb-2 text-[10px] font-body-bold uppercase tracking-widest text-ink-soft">
             Reminder time
           </Text>
 
-          <TouchableOpacity
-            activeOpacity={0.8}
+          <PressableScale
+            scaleTo={0.98}
             onPress={() => setShowAndroidPicker(true)}
-            className="bg-paper rounded-2xl px-4 py-3.5 border border-line flex-row items-center justify-between"
+            accessibilityRole="button"
+            accessibilityLabel="Change reminder time"
+            className="flex-row items-center justify-between rounded-2xl border-2 border-ink bg-paper px-4 py-4"
+            style={softShadow}
           >
             {Platform.OS === "ios" ? (
               <DateTimePicker
@@ -76,16 +79,27 @@ export default function Reminders() {
                 style={{ alignSelf: "flex-start" }}
               />
             ) : (
-              <Text className="text-base font-body-medium text-ink">
-                {time.toLocaleTimeString([], {
-                  hour: "numeric",
-                  minute: "2-digit",
-                  hour12: true,
-                })}
-              </Text>
+              <View>
+                <Text className="text-[10px] font-body-bold uppercase tracking-widest text-ink-faint">
+                  Daily nudge
+                </Text>
+                <Text className="font-display text-3xl leading-tight text-ink">
+                  {time.toLocaleTimeString([], {
+                    hour: "numeric",
+                    minute: "2-digit",
+                    hour12: true,
+                  })}
+                </Text>
+              </View>
             )}
-            <Ionicons name="time-outline" size={18} color={brandInk} />
-          </TouchableOpacity>
+            <View className="h-11 w-11 items-center justify-center rounded-xl border-2 border-ink bg-brand">
+              <Ionicons name="time-outline" size={20} color="#18131D" />
+            </View>
+          </PressableScale>
+
+          <Text className="mt-3 text-xs font-body-medium leading-relaxed text-ink-faint">
+            You can change this later in Settings.
+          </Text>
 
           {Platform.OS !== "ios" && showAndroidPicker && (
             <DateTimePicker

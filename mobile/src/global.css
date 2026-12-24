@@ -4,45 +4,45 @@
 
 @layer base {
   :root {
-    --color-cream: 255 248 236;
+    --color-cream: 255 246 232;
     --color-paper: 255 255 255;
-    --color-line: 240 228 207;
-    --color-night: 15 14 19;
-    --color-ink: 43 36 56;
-    --color-ink-soft: 107 100 122;
-    --color-ink-faint: 163 157 176;
-    --color-brand: 255 138 76;
-    --color-brand-soft: 255 233 219;
-    --color-brand-ink: 194 83 26;
-    --color-brand-deep: 138 58 13;
-    --color-urgent: 242 92 84;
-    --color-urgent-soft: 253 227 224;
-    --color-urgent-ink: 199 62 55;
-    --color-soon: 255 176 32;
-    --color-soon-soft: 255 240 204;
-    --color-soon-ink: 154 100 0;
-    --color-calm: 92 201 167;
-    --color-calm-soft: 221 245 236;
-    --color-calm-ink: 31 138 107;
+    --color-line: 230 213 188;
+    --color-night: 24 19 29;
+    --color-ink: 31 24 40;
+    --color-ink-soft: 92 82 105;
+    --color-ink-faint: 111 101 125;
+    --color-brand: 255 122 51;
+    --color-brand-soft: 255 228 209;
+    --color-brand-ink: 176 63 13;
+    --color-brand-deep: 59 26 11;
+    --color-urgent: 235 74 82;
+    --color-urgent-soft: 253 224 222;
+    --color-urgent-ink: 176 35 45;
+    --color-soon: 250 176 25;
+    --color-soon-soft: 255 239 199;
+    --color-soon-ink: 132 82 0;
+    --color-calm: 47 168 137;
+    --color-calm-soft: 217 243 233;
+    --color-calm-ink: 21 112 84;
   }
 
   .dark:root {
     /* surfaces stay warm plum-brown, never neutral gray */
-    --color-cream: 26 21 31;
-    --color-paper: 37 30 44;
-    --color-line: 57 48 66;
-    --color-night: 12 11 15;
+    --color-cream: 20 17 26;
+    --color-paper: 31 26 39;
+    --color-line: 62 52 73;
+    --color-night: 12 10 16;
 
     /* text: warm off-white, desaturated as it recedes */
-    --color-ink: 245 235 222;
-    --color-ink-soft: 186 175 194;
-    --color-ink-faint: 133 123 148;
+    --color-ink: 248 238 226;
+    --color-ink-soft: 196 184 204;
+    --color-ink-faint: 146 136 158;
 
     /* brand: same hue as light mode, lifted for dark backgrounds */
-    --color-brand: 255 143 84;
-    --color-brand-soft: 62 40 36;
-    --color-brand-ink: 255 172 124;
-    --color-brand-deep: 122 47 12;
+    --color-brand: 255 138 76;
+    --color-brand-soft: 64 38 25;
+    --color-brand-ink: 255 179 130;
+    --color-brand-deep: 42 21 12;
 
     /* urgency: saturated, kept readable against dark surfaces */
     --color-urgent: 255 112 104;

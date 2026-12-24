@@ -1,9 +1,10 @@
 import { router } from "expo-router";
-import { Text, TouchableOpacity, View } from "react-native";
+import { Text, View } from "react-native";
 import { getCategory, useCategoryColors } from "../../constants/categories";
-import { getTone } from "../../constants/tones";
+import { getTone, softShadow } from "../../constants/tones";
 import { daysUntil } from "../../hooks/useScheduleData";
 import { Item } from "../../types/item";
+import PressableScale from "../ui/PressableScale";
 
 const STATUS_LABELS: Record<string, string> = {
   uploaded: "Processing",
@@ -23,12 +24,14 @@ export default function ItemCard({
   const cat = useCategoryColors()[getCategory(item.category).label];
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.8}
+    <PressableScale
+      accessibilityRole="button"
       onPress={() =>
         router.push({ pathname: "/item/[id]", params: { id: item.id } })
       }
-      className="flex-row bg-paper border border-line rounded-3xl mb-3 overflow-hidden"
+      containerClassName="mb-3"
+      className="flex-row overflow-hidden rounded-[24px] border-2 border-ink bg-paper"
+      style={softShadow}
     >
       <View
         className={`w-1.5 ${tone ? tone.bar : ""}`}
@@ -66,6 +69,6 @@ export default function ItemCard({
           )}
         </View>
       </View>
-    </TouchableOpacity>
+    </PressableScale>
   );
 }

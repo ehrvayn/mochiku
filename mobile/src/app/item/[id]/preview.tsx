@@ -1,17 +1,16 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   Text,
-  TouchableOpacity,
   UIManager,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { softShadow } from "../../../constants/tones";
+import { hardShadow, softShadow } from "../../../constants/tones";
 import { getItemById, getItemFields } from "../../../db/items";
 import {
   exportPreparedItem,
@@ -20,6 +19,8 @@ import {
 } from "../../../services/share";
 import { useThemeColor } from "../../../theme";
 import type { ItemField } from "../../../types/item";
+import PressableScale from "../../../components/ui/PressableScale";
+import ScreenHeader from "../../../components/ui/ScreenHeader";
 
 function loadWebView() {
   try {
@@ -36,8 +37,9 @@ const WebView = loadWebView();
 export default function ItemPreview() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
-  const cream = useThemeColor("cream", "#FFF8EC");
-  const ink = useThemeColor("ink", "#2B2438");
+  const brand = useThemeColor("brand", "#FF7A33");
+  const brandInk = useThemeColor("brand-ink", "#B03F0D");
+  const urgentInk = useThemeColor("urgent-ink", "#B0232D");
   const [prepared, setPrepared] = useState<PreparedItemExport | null>(null);
   const [prepareError, setPrepareError] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
@@ -78,40 +80,12 @@ export default function ItemPreview() {
     };
   }, [item, fields]);
 
-  const screenOptions = {
-    title: "PDF Preview",
-    headerStyle: { backgroundColor: cream },
-    headerShadowVisible: false,
-    headerTintColor: ink,
-    headerTitleStyle: { fontFamily: "Nunito_800ExtraBold" },
-  };
+  const isLoading = itemLoading || fieldsLoading;
 
-  if (itemLoading || fieldsLoading) {
-    return (
-      <>
-        <Stack.Screen options={screenOptions} />
-        <View className="flex-1 items-center justify-center bg-cream">
-          <ActivityIndicator color={ink} />
-          <Text className="mt-3 text-ink-faint font-body-medium">
-            Loading item...
-          </Text>
-        </View>
-      </>
-    );
-  }
-
-  if (!item) {
-    return (
-      <>
-        <Stack.Screen options={screenOptions} />
-        <View className="flex-1 items-center justify-center bg-cream">
-          <Text className="text-ink-soft font-body-medium">
-            Item not found.
-          </Text>
-        </View>
-      </>
-    );
-  }
+  const goBack = () =>
+    router.canGoBack()
+      ? router.back()
+      : router.replace({ pathname: "/item/[id]", params: { id: id ?? "" } });
 
   const handleExport = async () => {
     if (!prepared || isExporting) return;
@@ -128,76 +102,134 @@ export default function ItemPreview() {
     }
   };
 
+  const exportDisabled = !prepared || isExporting;
+
   return (
     <View className="flex-1 bg-cream">
-      <Stack.Screen options={screenOptions} />
+      <Stack.Screen options={{ headerShown: false }} />
 
-      {prepared && WebView ? (
-        <WebView
-          originWhitelist={["*"]}
-          source={{ html: prepared.html }}
-          style={{ flex: 1, backgroundColor: "#E9E4DA"}}
-          javaScriptEnabled={false}
-          setSupportMultipleWindows={false}
-          overScrollMode="never"
-          showsVerticalScrollIndicator={false}
-        />
-      ) : (
-        <View className="flex-1 items-center justify-center bg-cream px-6">
-          {!WebView ? (
-            <>
-              <Ionicons name="construct-outline" size={32} color={ink} />
-              <Text className="mt-3 text-center text-ink-soft font-body-medium">
-                PDF preview needs a rebuilt app.
-              </Text>
-              <Text className="mt-1 text-center text-xs text-ink-faint">
-                Run npx expo run:android or run:ios, then reopen this screen.
-              </Text>
-            </>
-          ) : prepareError ? (
-            <>
-              <Ionicons name="alert-circle-outline" size={32} color={ink} />
-              <Text className="mt-3 text-center text-ink-soft font-body-medium">
-                Couldn't build the PDF preview.
-              </Text>
-              <Text className="mt-1 text-center text-xs text-ink-faint">
-                {prepareError}
-              </Text>
-            </>
-          ) : (
-            <>
-              <ActivityIndicator color={ink} />
-              <Text className="mt-3 text-ink-faint font-body-medium">
-                Building PDF preview...
-              </Text>
-            </>
-          )}
+      <ScreenHeader
+        eyebrow="Export and share"
+        title="PDF preview"
+        subtitle={
+          isLoading
+            ? "Building your file..."
+            : !item
+              ? "Item not found"
+              : (item.title ?? "Untitled")
+        }
+        onBack={goBack}
+      />
+
+      {isLoading ? (
+        <View className="flex-1 items-center justify-center gap-3">
+          <ActivityIndicator color={brand} />
+          <Text className="font-body-medium text-ink-faint">
+            Loading item...
+          </Text>
         </View>
-      )}
-
-      <View
-        className="border-t border-line bg-cream px-5 pt-3"
-        style={{ paddingBottom: insets.bottom + 12 }}
-      >
-        <TouchableOpacity
-          activeOpacity={0.85}
-          disabled={!prepared || isExporting}
-          onPress={handleExport}
-          className="w-full bg-brand py-4 rounded-full flex-row items-center justify-center gap-2"
-          style={[softShadow, !prepared ? { opacity: 0.5 } : null]}
-        >
-          {isExporting ? (
-            <ActivityIndicator color="#FFF8EC" />
+      ) : !item ? (
+        <View className="flex-1 items-center justify-center px-8">
+          <Text className="text-center font-body-medium text-ink-soft">
+            Item not found.
+          </Text>
+        </View>
+      ) : (
+        <>
+          {prepared && WebView ? (
+            <WebView
+              originWhitelist={["*"]}
+              source={{ html: prepared.html }}
+              style={{ flex: 1, backgroundColor: "#E9E4DA" }}
+              javaScriptEnabled={false}
+              setSupportMultipleWindows={false}
+              overScrollMode="never"
+              showsVerticalScrollIndicator={false}
+            />
           ) : (
-            <>
-              <Ionicons name="share-outline" size={18} color="#FFF8EC" />
-              <Text className="text-white font-heading text-base">
-                Export PDF
-              </Text>
-            </>
+            <View className="flex-1 items-center justify-center px-6">
+              {!WebView ? (
+                <>
+                  <View className="mb-4 h-16 w-16 items-center justify-center rounded-2xl border-2 border-ink bg-brand-soft">
+                    <Ionicons
+                      name="construct-outline"
+                      size={28}
+                      color={brandInk}
+                    />
+                  </View>
+                  <View className="w-full max-w-[320px] items-center gap-2 rounded-[26px] border-2 border-ink bg-paper p-5" style={softShadow}>
+                    <Text className="text-center font-display text-xl leading-7 text-ink">
+                      PDF preview needs a rebuilt app
+                    </Text>
+                    <Text className="text-center text-xs font-body-medium leading-relaxed text-ink-soft">
+                      Run npx expo run:android or run:ios, then reopen this
+                      screen.
+                    </Text>
+                  </View>
+                </>
+              ) : prepareError ? (
+                <>
+                  <View className="mb-4 h-16 w-16 items-center justify-center rounded-2xl border-2 border-ink bg-urgent-soft">
+                    <Ionicons
+                      name="alert-circle-outline"
+                      size={28}
+                      color={urgentInk}
+                    />
+                  </View>
+                  <View className="w-full max-w-[320px] items-center gap-2 rounded-[26px] border-2 border-ink bg-paper p-5" style={softShadow}>
+                    <Text className="text-center font-display text-xl leading-7 text-ink">
+                      Couldn&apos;t build the preview
+                    </Text>
+                    <Text className="text-center text-xs font-body-medium leading-relaxed text-ink-soft">
+                      {prepareError}
+                    </Text>
+                  </View>
+                </>
+              ) : (
+                <>
+                  <ActivityIndicator color={brand} />
+                  <Text className="mt-3 font-body-medium text-ink-faint">
+                    Building PDF preview...
+                  </Text>
+                </>
+              )}
+            </View>
           )}
-        </TouchableOpacity>
-      </View>
+
+          <View
+            className="border-t-2 border-ink bg-paper px-5 pt-4"
+            style={{ paddingBottom: insets.bottom + 16 }}
+          >
+            <PressableScale
+              scaleTo={0.97}
+              disabled={exportDisabled}
+              onPress={handleExport}
+              accessibilityRole="button"
+              accessibilityLabel="Export PDF"
+              accessibilityState={{
+                disabled: exportDisabled,
+                busy: isExporting,
+              }}
+              containerClassName="w-full"
+              className={`flex-row items-center justify-center gap-2 rounded-full border-2 border-ink bg-brand py-4 ${
+                exportDisabled ? "opacity-60" : ""
+              }`}
+              style={hardShadow}
+            >
+              {isExporting ? (
+                <ActivityIndicator color="#18131D" />
+              ) : (
+                <>
+                  <Ionicons name="share-outline" size={18} color="#18131D" />
+                  <Text className="font-heading text-base text-night">
+                    Export PDF
+                  </Text>
+                </>
+              )}
+            </PressableScale>
+          </View>
+        </>
+      )}
     </View>
   );
 }

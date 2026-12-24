@@ -8,7 +8,11 @@ import {
   Text,
   View,
 } from "react-native";
-import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import Animated, {
+  FadeIn,
+  FadeOut,
+  ReduceMotion,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQueryClient } from "@tanstack/react-query";
 import { Mood } from "../components/Mochiku";
@@ -36,8 +40,9 @@ import {
 import ScheduleSkeleton from "../components/schedule/ScheduleSkeleton";
 import StatusCarousel from "../components/schedule/StatusCarousel";
 import WeekStrip from "../components/schedule/WeekStrip";
+import Reveal from "../components/ui/Reveal";
+import ScreenHeader from "../components/ui/ScreenHeader";
 import { useThemeColor } from "../theme";
-import { useColorScheme } from "nativewind";
 
 type StatusItem = { id: string; message: string; mood: Mood };
 
@@ -137,8 +142,6 @@ export default function Schedule() {
   const [isMarking, setIsMarking] = useState(false);
   const [name, setName] = useState("");
   const [lang, setLang] = useState<MascotLang>("en");
-  const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === "dark";
 
   useFocusEffect(
     useCallback(() => {
@@ -250,40 +253,68 @@ export default function Schedule() {
     return (
       <>
         <Stack.Screen options={{ headerShown: false }} />
-        <ScheduleSkeleton isDark={isDark} />
+        <ScheduleSkeleton />
       </>
     );
   }
 
+  const today = new Date();
+  const weekday = today.toLocaleDateString(undefined, { weekday: "short" });
+  const dayNumber = today.getDate();
+  const monthName = today.toLocaleDateString(undefined, { month: "short" });
+
   return (
-    <View className="flex-1 bg-cream dark:bg-night">
+    <View className="flex-1 bg-cream">
       <Stack.Screen options={{ headerShown: false }} />
 
-      <View
-        className={`mb-2 pb-1 rounded-b-[36px] px-5 justify-center ${isDark ? "bg-brand-deep" : "bg-brand"}`}
-        style={{ paddingTop: insets.top + 6, minHeight: insets.top + 120 }}
+      <ScreenHeader
+        eyebrow="Your week at a glance"
+        title="Schedule"
+        right={
+          <View
+            className="items-center rounded-2xl border-2 border-brand bg-brand px-3 py-2"
+            style={{ transform: [{ rotate: "3deg" }] }}
+          >
+            <Text className="text-[9px] font-body-bold uppercase tracking-widest text-night">
+              {weekday}
+            </Text>
+            <Text className="font-display text-3xl leading-none text-night">
+              {dayNumber}
+            </Text>
+            <Text className="text-[9px] font-body-bold uppercase tracking-widest text-night">
+              {monthName}
+            </Text>
+          </View>
+        }
+        bottomClassName="pb-5"
       >
-        <StatusCarousel
-          ids={states.map((s) => s.id)}
-          accessibilityLabels={STATUS_ACCESSIBILITY_LABELS}
-          render={(index) => {
-            const state = states[index];
-            return (
-              <Animated.View
-                key={state.id}
-                entering={FadeIn.duration(260)}
-                exiting={FadeOut.duration(140)}
-              >
-                <MascotHeader
-                  message={state.message}
-                  mood={state.mood}
-                  name={name}
-                />
-              </Animated.View>
-            );
-          }}
-        />
-      </View>
+        <View className="mt-5">
+          <StatusCarousel
+            ids={states.map((s) => s.id)}
+            accessibilityLabels={STATUS_ACCESSIBILITY_LABELS}
+            render={(index) => {
+              const state = states[index];
+              return (
+                <Animated.View
+                  key={state.id}
+                  entering={FadeIn.duration(260).reduceMotion(
+                    ReduceMotion.System,
+                  )}
+                  exiting={FadeOut.duration(140).reduceMotion(
+                    ReduceMotion.System,
+                  )}
+                >
+                  <MascotHeader
+                    message={state.message}
+                    mood={state.mood}
+                    name={name}
+                  />
+                </Animated.View>
+              );
+            }}
+          />
+        </View>
+      </ScreenHeader>
 
       <ScrollView
         className="flex-1"
@@ -301,20 +332,19 @@ export default function Schedule() {
         }
         showsVerticalScrollIndicator={false}
       >
-        <WeekStrip items={upcoming} disabled={selecting} />
+        <Reveal duration={260}>
+          <WeekStrip items={upcoming} disabled={selecting} />
+        </Reveal>
 
         {isEmpty ? (
           <View className="flex-1 justify-center px-5 pb-24">
-
-
             <ScanExamples />
-            <Text className="text-xs self-center mt-4 text-center font-body-medium text-ink-faint dark:text-ink-faint-dark leading-relaxed">
+            <Text className="mt-4 self-center text-center text-xs font-body-medium leading-relaxed text-ink-faint">
               Anything Mochiku saves without a date keeps in Library.
             </Text>
           </View>
         ) : (
           <View>
-
             <MarkDoneBar
               selecting={selecting}
               pickedCount={picked.size}
@@ -325,7 +355,7 @@ export default function Schedule() {
             />
 
             {hero && (
-              <View className="px-5 mt-6 mb-7">
+              <Reveal delay={90} className="px-5 mt-6 mb-7">
                 <NextUpCard
                   entry={hero}
                   selecting={selecting}
@@ -333,7 +363,7 @@ export default function Schedule() {
                   onPress={() => handlePress(hero.item)}
                   onLongPress={() => handleLongPress(hero.item)}
                 />
-              </View>
+              </Reveal>
             )}
 
             {pending.length > 0 && (
@@ -347,8 +377,14 @@ export default function Schedule() {
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}
                 >
-                  {pending.map((item) => (
-                    <ReviewCard key={item.id} item={item} />
+                  {pending.map((item, index) => (
+                    <Reveal
+                      key={item.id}
+                      variant="zoom"
+                      delay={Math.min(index, 5) * 45}
+                    >
+                      <ReviewCard item={item} />
+                    </Reveal>
                   ))}
                 </ScrollView>
               </View>
@@ -356,16 +392,17 @@ export default function Schedule() {
 
             {groups.length > 0 && (
               <View className="space-y-5 mt-2">
-                {groups.map((g) => (
-                  <DeadlineGroup
-                    key={g.title}
-                    title={g.title}
-                    items={g.items}
-                    selecting={selecting}
-                    picked={picked}
-                    onPress={handlePress}
-                    onLongPress={handleLongPress}
-                  />
+                {groups.map((g, index) => (
+                  <Reveal key={g.title} delay={Math.min(index, 5) * 50}>
+                    <DeadlineGroup
+                      title={g.title}
+                      items={g.items}
+                      selecting={selecting}
+                      picked={picked}
+                      onPress={handlePress}
+                      onLongPress={handleLongPress}
+                    />
+                  </Reveal>
                 ))}
               </View>
             )}

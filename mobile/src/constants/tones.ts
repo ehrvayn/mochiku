@@ -13,30 +13,30 @@ export type Tone = {
 const STYLES = {
   urgent: {
     key: "urgent",
-    box: "bg-urgent-soft",
+    box: "bg-urgent-soft border border-urgent-ink/25",
     text: "text-urgent-ink",
     bar: "bg-urgent",
     hero: "bg-urgent",
-    heroText: "text-white",
-    heroSub: "text-white",
+    heroText: "text-night",
+    heroSub: "text-night/80",
   },
   soon: {
     key: "soon",
-    box: "bg-soon-soft",
+    box: "bg-soon-soft border border-soon-ink/25",
     text: "text-soon-ink",
     bar: "bg-soon",
     hero: "bg-soon",
-    heroText: "text-ink",
-    heroSub: "text-ink",
+    heroText: "text-night",
+    heroSub: "text-night/80",
   },
   calm: {
     key: "calm",
-    box: "bg-calm-soft",
-    text: "text-ink",
+    box: "bg-calm-soft border border-calm-ink/25",
+    text: "text-calm-ink",
     bar: "bg-calm",
     hero: "bg-calm",
-    heroText: "text-ink",
-    heroSub: "text-ink",
+    heroText: "text-night",
+    heroSub: "text-night/80",
   },
 } as const;
 
@@ -59,9 +59,18 @@ export function getTone(days: number): Tone {
 }
 
 export const softShadow = {
-  shadowColor: "#2B2438",
-  shadowOpacity: 0.08,
-  shadowRadius: 12,
+  shadowColor: "#1F1828",
+  shadowOpacity: 0.16,
+  shadowRadius: 0,
   shadowOffset: { width: 0, height: 4 },
-  elevation: 2,
+  elevation: 3,
+} as const;
+
+/** Editorial offset shadow for hero cards and primary actions. */
+export const hardShadow = {
+  shadowColor: "#1F1828",
+  shadowOpacity: 1,
+  shadowRadius: 0,
+  shadowOffset: { width: 0, height: 5 },
+  elevation: 6,
 } as const;

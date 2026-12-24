@@ -4,15 +4,6 @@ import { File, Paths } from "expo-file-system";
 
 const CLIENT_ID_KEY = "client_id";
 
-/**
- * Stable per-install identifier used by the server for fair-usage rate
- * limiting. Generated once and persisted so the user is not treated as a new
- * client on every launch.
- *
- * This is not authentication. It exists so the server can tell many users apart
- * without relying on IP addresses, which mobile carriers share between many
- * subscribers.
- */
 export function getClientId(): string {
   const existing = Storage.getItemSync(CLIENT_ID_KEY);
   if (existing) return existing;

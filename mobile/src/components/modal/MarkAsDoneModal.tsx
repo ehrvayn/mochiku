@@ -1,12 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
-import {
-  ActivityIndicator,
-  Modal,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ActivityIndicator, Modal, Text, View } from "react-native";
+import Animated, {
+  FadeIn,
+  ReduceMotion,
+  ZoomIn,
+} from "react-native-reanimated";
+import { hardShadow, softShadow } from "../../constants/tones";
 import { useThemeColor } from "../../theme";
+import PressableScale from "../ui/PressableScale";
 
 type Props = {
   visible: boolean;
@@ -27,8 +28,7 @@ export default function MarkAsDoneModal({
   onConfirm,
 }: Props) {
   const plural = count > 1;
-  const calmInk = useThemeColor("calm-ink", "#3F8F6B");
-  const cream = useThemeColor("cream", "#FFF8EC");
+  const calmInk = useThemeColor("calm-ink", "#157054");
 
   return (
     <Modal
@@ -37,56 +37,79 @@ export default function MarkAsDoneModal({
       animationType="fade"
       onRequestClose={marking ? undefined : onCancel}
     >
-      <View className="flex-1 bg-black/50 items-center justify-center px-8">
-        <View className="w-full bg-paper dark:bg-paper-dark rounded-3xl p-6 items-center gap-4 border border-line dark:border-line-dark">
-          <View className="w-14 h-14 rounded-full bg-calm-soft items-center justify-center">
-            <Ionicons name="checkmark-circle-outline" size={26} color={calmInk} />
-          </View>
+      <View className="flex-1 items-center justify-center bg-black/60 px-6">
+        <Animated.View
+          key={visible ? "open" : "closed"}
+          entering={ZoomIn.duration(220)
+            .springify()
+            .damping(18)
+            .reduceMotion(ReduceMotion.System)}
+          className="w-full items-center gap-4 rounded-[28px] border-2 border-ink bg-paper p-6"
+          style={softShadow}
+        >
+          <Animated.View
+            entering={FadeIn.duration(260)
+              .delay(60)
+              .reduceMotion(ReduceMotion.System)}
+            className="h-16 w-16 items-center justify-center rounded-2xl border-2 border-ink bg-calm-soft"
+            style={{ transform: [{ rotate: "4deg" }] }}
+          >
+            <Ionicons
+              name="checkmark-circle-outline"
+              size={26}
+              color={calmInk}
+            />
+          </Animated.View>
 
-          <View className="items-center gap-1.5">
-            <Text className="text-xl font-heading text-ink dark:text-ink-dark text-center">
+          <View className="items-center gap-2">
+            <Text className="text-center font-display text-[24px] leading-8 text-ink">
               {plural ? `Mark ${count} items as done?` : "Mark as done?"}
             </Text>
             {!plural && !!title && (
-              <Text className="text-sm text-ink-soft dark:text-ink-soft-dark text-center">
+              <Text className="text-center text-sm font-heading text-ink-soft">
                 &quot;{title}&quot;
               </Text>
             )}
-            <Text className="text-xs text-ink-faint dark:text-ink-faint-dark text-center">
+            <Text className="text-center text-sm font-body-medium leading-relaxed text-ink-soft">
               {plural
                 ? "They will leave your schedule list and stop reminding you."
                 : "It will leave your schedule list and stop reminding you."}
             </Text>
           </View>
 
-          <View className="w-full flex-row gap-3 mt-2">
-            <TouchableOpacity
-              activeOpacity={0.7}
+          <View className="mt-1 w-full flex-row gap-3">
+            <PressableScale
+              scaleTo={0.96}
               disabled={marking}
               onPress={onCancel}
-              className="flex-1 py-3.5 rounded-xl bg-cream dark:bg-night border border-line dark:border-line-dark items-center"
+              accessibilityRole="button"
+              accessibilityState={{ disabled: marking }}
+              containerClassName="flex-1"
+              className="h-12 items-center justify-center rounded-full border-2 border-ink bg-cream"
             >
-              <Text className="text-ink-soft font-semibold text-base">
-                Cancel
-              </Text>
-            </TouchableOpacity>
+              <Text className="font-heading text-base text-ink">Cancel</Text>
+            </PressableScale>
 
-            <TouchableOpacity
-              activeOpacity={0.85}
+            <PressableScale
+              scaleTo={0.96}
               disabled={marking}
               onPress={onConfirm}
-              className="flex-1 py-3.5 rounded-xl bg-calm items-center justify-center"
+              accessibilityRole="button"
+              accessibilityState={{ disabled: marking, busy: marking }}
+              containerClassName="flex-1"
+              className="h-12 flex-row items-center justify-center rounded-full border-2 border-ink bg-calm"
+              style={hardShadow}
             >
               {marking ? (
-                <ActivityIndicator color={cream} />
+                <ActivityIndicator color="#18131D" />
               ) : (
-                <Text className="text-cream font-semibold text-base">
+                <Text className="font-heading text-base text-night">
                   Mark as done
                 </Text>
               )}
-            </TouchableOpacity>
+            </PressableScale>
           </View>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );

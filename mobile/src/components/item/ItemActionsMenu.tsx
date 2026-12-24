@@ -5,12 +5,17 @@ import {
   Modal,
   Pressable,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
+import Animated, {
+  FadeIn,
+  ReduceMotion,
+  SlideInDown,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { softShadow } from "../../constants/tones";
 import { useThemeColor } from "../../theme";
+import PressableScale from "../ui/PressableScale";
 
 type BusyAction = "save" | "delete" | null;
 
@@ -21,6 +26,8 @@ type Props = {
   onEdit: () => void;
   onExport: () => void;
   onDelete: () => void;
+  /** Icon colour for the trigger, so it reads on dark headers. */
+  tint?: string;
 };
 
 type MenuRowProps = {
@@ -40,46 +47,39 @@ function MenuRow({
   disabled = false,
   onPress,
 }: MenuRowProps) {
-  const inkSoft = useThemeColor("ink-soft", "#6B647A");
-  const urgentInk = useThemeColor("urgent-ink", "#C73E37");
-  const brandInk = useThemeColor("brand-ink", "#C2531A");
+  const inkSoft = useThemeColor("ink-soft", "#5C5269");
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.7}
+    <PressableScale
+      scaleTo={0.98}
       disabled={disabled}
       onPress={onPress}
-      className={`flex-row items-center gap-3 px-2 py-3 rounded-2xl ${
-        disabled ? "opacity-50" : ""
-      }`}
+      accessibilityRole="button"
+      containerClassName="mb-2"
+      className={`flex-row items-center gap-3 rounded-2xl border-2 border-ink px-3 py-3 ${
+        danger ? "bg-urgent" : "bg-cream"
+      } ${disabled ? "opacity-50" : ""}`}
     >
-      <View
-        className={`w-10 h-10 rounded-full items-center justify-center ${
-          danger ? "bg-urgent-soft" : "bg-brand-soft"
-        }`}
-      >
+      <View className="h-10 w-10 items-center justify-center rounded-xl border-2 border-ink bg-brand">
         {loading ? (
-          <ActivityIndicator
-            size="small"
-            color={danger ? urgentInk : brandInk}
-          />
+          <ActivityIndicator size="small" color="#18131D" />
         ) : (
-          <Ionicons
-            name={icon}
-            size={19}
-            color={danger ? urgentInk : brandInk}
-          />
+          <Ionicons name={icon} size={19} color="#18131D" />
         )}
       </View>
       <Text
-        className={`flex-1 text-base font-body-medium ${
-          danger ? "text-urgent-ink" : "text-ink"
+        className={`flex-1 text-[15px] font-heading ${
+          danger ? "text-night" : "text-ink"
         }`}
       >
         {label}
       </Text>
-      <Ionicons name="chevron-forward" size={17} color={inkSoft} />
-    </TouchableOpacity>
+      <Ionicons
+        name="chevron-forward"
+        size={17}
+        color={danger ? "#18131D" : inkSoft}
+      />
+    </PressableScale>
   );
 }
 
@@ -90,10 +90,12 @@ export default function ItemActionsMenu({
   onEdit,
   onExport,
   onDelete,
+  tint,
 }: Props) {
   const [visible, setVisible] = useState(false);
   const insets = useSafeAreaInsets();
-  const ink = useThemeColor("ink", "#2B2438");
+  const ink = useThemeColor("ink", "#1F1828");
+  const triggerColor = tint ?? ink;
 
   const close = () => setVisible(false);
 
@@ -106,8 +108,8 @@ export default function ItemActionsMenu({
 
   return (
     <>
-      <TouchableOpacity
-        activeOpacity={0.7}
+      <PressableScale
+        scaleTo={0.88}
         disabled={busy}
         onPress={() => setVisible(true)}
         hitSlop={10}
@@ -116,11 +118,11 @@ export default function ItemActionsMenu({
         className="p-1.5"
       >
         {busy ? (
-          <ActivityIndicator size="small" color={ink} />
+          <ActivityIndicator size="small" color={triggerColor} />
         ) : (
-          <Ionicons name="menu-outline" size={25} color={ink} />
+          <Ionicons name="menu-outline" size={26} color={triggerColor} />
         )}
-      </TouchableOpacity>
+      </PressableScale>
 
       <Modal
         visible={visible}
@@ -128,66 +130,75 @@ export default function ItemActionsMenu({
         animationType="fade"
         onRequestClose={close}
       >
-        <View className="flex-1 bg-black/50 justify-end">
+        <View className="flex-1 justify-end bg-black/55">
           <Pressable className="flex-1" onPress={close} />
 
-          <View
-            className="bg-paper rounded-t-3xl border-t border-line px-4 pt-3"
+          <Animated.View
+            key={visible ? "open" : "closed"}
+            entering={FadeIn.duration(100).reduceMotion(ReduceMotion.System)}
+            className="rounded-t-[30px] border-t-2 border-ink bg-paper px-4 pt-3"
             style={[{ paddingBottom: insets.bottom + 16 }, softShadow]}
           >
-            <View className="w-10 h-1 rounded-full bg-line self-center mb-4" />
-
-            <Text className="text-xs font-body-bold text-ink-soft uppercase tracking-wider px-2">
-              Item actions
-            </Text>
-            <Text
-              className="text-lg font-heading text-ink px-2 mt-1 mb-2"
-              numberOfLines={1}
+            <Animated.View
+              entering={SlideInDown.springify()
+                .damping(20)
+                .stiffness(220)
+                .reduceMotion(ReduceMotion.System)}
             >
-              {title}
-            </Text>
+              <View className="mb-4 h-1 w-10 self-center rounded-full bg-ink/20" />
 
-            {canEdit && (
-              <MenuRow
-                icon={"pencil-outline"}
-                label={"Edit item"}
-                loading={busyAction === "save"}
-                disabled={busy}
-                onPress={() => run(onEdit)}
-              />
-            )}
-
-            <MenuRow
-              icon="share-outline"
-              label="Export & Share"
-              disabled={busy}
-              onPress={() => run(onExport)}
-            />
-
-            <View className="h-px bg-line/60 mx-2 my-1" />
-
-            <MenuRow
-              icon="trash-outline"
-              label={busyAction === "delete" ? "Deleting..." : "Delete item"}
-              danger
-              loading={busyAction === "delete"}
-              disabled={busy}
-              onPress={() => run(onDelete)}
-            />
-
-            <TouchableOpacity
-              activeOpacity={0.7}
-              disabled={busy}
-              onPress={close}
-              className="mt-1 py-3.5 rounded-2xl bg-cream border border-line items-center"
-            >
-              <Text className="text-ink-soft font-body-bold text-base">
-                Cancel
+              <View className="mb-3 flex-row items-center gap-2 px-1">
+                        <Text className="text-[10px] font-body-bold uppercase tracking-widest text-ink-soft">
+                  Item actions
+                </Text>
+              </View>
+              <Text
+                className="mb-4 px-1 font-display text-[22px] leading-7 text-ink"
+                numberOfLines={1}
+              >
+                {title}
               </Text>
-            </TouchableOpacity>
 
-            <View className="h-1" />
-          </View>
+              {canEdit && (
+                <MenuRow
+                  icon="pencil-outline"
+                  label="Edit item"
+                  loading={busyAction === "save"}
+                  disabled={busy}
+                  onPress={() => run(onEdit)}
+                />
+              )}
+
+              <MenuRow
+                icon="share-outline"
+                label="Export and share"
+                disabled={busy}
+                onPress={() => run(onExport)}
+              />
+
+              <MenuRow
+                icon="trash-outline"
+                label={busyAction === "delete" ? "Deleting..." : "Delete item"}
+                danger
+                loading={busyAction === "delete"}
+                disabled={busy}
+                onPress={() => run(onDelete)}
+              />
+
+              <PressableScale
+                scaleTo={0.97}
+                disabled={busy}
+                onPress={close}
+                accessibilityRole="button"
+                containerClassName="mt-1"
+                className="items-center rounded-2xl border-2 border-ink bg-paper py-3.5"
+              >
+                <Text className="text-base font-body-bold text-ink">Cancel</Text>
+              </PressableScale>
+
+              <View className="h-1" />
+            </Animated.View>
+          </Animated.View>
         </View>
       </Modal>
     </>

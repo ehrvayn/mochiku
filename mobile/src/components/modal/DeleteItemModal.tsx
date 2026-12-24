@@ -1,12 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
-import {
-  ActivityIndicator,
-  Modal,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ActivityIndicator, Modal, Text, View } from "react-native";
+import Animated, {
+  FadeIn,
+  ReduceMotion,
+  ZoomIn,
+} from "react-native-reanimated";
+import { hardShadow, softShadow } from "../../constants/tones";
 import { useThemeColor } from "../../theme";
+import PressableScale from "../ui/PressableScale";
 
 type Props = {
   visible: boolean;
@@ -24,8 +25,7 @@ export default function DeleteItemModal({
   onConfirm,
 }: Props) {
   const plural = count > 1;
-  const urgentInk = useThemeColor("urgent-ink", "#C73E37");
-  const cream = useThemeColor("cream", "#FFF8EC");
+  const urgentInk = useThemeColor("urgent-ink", "#B0232D");
 
   return (
     <Modal
@@ -34,51 +34,68 @@ export default function DeleteItemModal({
       animationType="fade"
       onRequestClose={deleting ? undefined : onCancel}
     >
-      <View className="flex-1 bg-black/50 items-center justify-center px-8">
-        <View className="w-full bg-paper rounded-3xl p-6 items-center gap-4 border border-line">
-          <View className="w-14 h-14 rounded-full bg-urgent-soft items-center justify-center">
+      <View className="flex-1 items-center justify-center bg-black/60 px-6">
+        <Animated.View
+          key={visible ? "open" : "closed"}
+          entering={ZoomIn.duration(220)
+            .springify()
+            .damping(18)
+            .reduceMotion(ReduceMotion.System)}
+          className="w-full items-center gap-4 rounded-[28px] border-2 border-ink bg-paper p-6"
+          style={softShadow}
+        >
+          <Animated.View
+            entering={FadeIn.duration(260)
+              .delay(60)
+              .reduceMotion(ReduceMotion.System)}
+            className="h-16 w-16 items-center justify-center rounded-2xl border-2 border-ink bg-urgent-soft"
+            style={{ transform: [{ rotate: "-4deg" }] }}
+          >
             <Ionicons name="trash-outline" size={26} color={urgentInk} />
-          </View>
+          </Animated.View>
 
-          <View className="items-center gap-1.5">
-            <Text className="text-xl font-bold text-ink">
+          <View className="items-center gap-2">
+            <Text className="text-center font-display text-[24px] leading-8 text-ink">
               {plural ? `Delete ${count} items?` : "Delete item?"}
             </Text>
-            <Text className="text-sm text-ink-soft text-center">
+            <Text className="text-center text-sm font-body-medium leading-relaxed text-ink-soft">
               {plural
                 ? "These items and their details will be permanently removed. This can't be undone."
                 : "This will permanently remove it and its details. This can't be undone."}
             </Text>
           </View>
 
-          <View className="w-full flex-row gap-3 mt-2">
-            <TouchableOpacity
-              activeOpacity={0.7}
+          <View className="mt-1 w-full flex-row gap-3">
+            <PressableScale
+              scaleTo={0.96}
               disabled={deleting}
               onPress={onCancel}
-              className="flex-1 py-3.5 rounded-xl bg-cream border border-line items-center"
+              accessibilityRole="button"
+              accessibilityState={{ disabled: deleting }}
+              containerClassName="flex-1"
+              className="h-12 items-center justify-center rounded-full border-2 border-ink bg-cream"
             >
-              <Text className="text-ink-soft font-semibold text-base">
-                Cancel
-              </Text>
-            </TouchableOpacity>
+              <Text className="font-heading text-base text-ink">Cancel</Text>
+            </PressableScale>
 
-            <TouchableOpacity
-              activeOpacity={0.85}
+            <PressableScale
+              scaleTo={0.96}
               disabled={deleting}
               onPress={onConfirm}
-              className="flex-1 py-3.5 rounded-xl bg-urgent items-center justify-center"
+              accessibilityRole="button"
+              accessibilityState={{ disabled: deleting, busy: deleting }}
+              containerClassName="flex-1"
+              className="h-12 flex-row items-center justify-center rounded-full border-2 border-ink bg-urgent"
+              style={hardShadow}
             >
               {deleting ? (
-                <ActivityIndicator color={cream} />
+                <ActivityIndicator color="#18131D" />
               ) : (
-                <Text className="text-cream font-semibold text-base">
-                  Delete
-                </Text>
+                <Text className="font-heading text-base text-night">Delete</Text>
               )}
-            </TouchableOpacity>
+            </PressableScale>
           </View>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );

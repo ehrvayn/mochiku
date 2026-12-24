@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
-import { ScrollView, Text, TouchableOpacity } from "react-native";
+import { ScrollView, Text } from "react-native";
 import { CATEGORIES, useCategoryColors } from "../../constants/categories";
 import { useThemeColor } from "../../theme";
+import PressableScale from "../ui/PressableScale";
 
 export default function CategoryChips({
   counts,
@@ -13,11 +14,9 @@ export default function CategoryChips({
   onSelect: (label: string) => void;
 }) {
   const categoryColors = useCategoryColors();
-  const ink = useThemeColor("ink", "#2B2438");
-  const inkFaint = useThemeColor("ink-faint", "#A39DB0");
-  const line = useThemeColor("line", "#F0E4CF");
-  const paper = useThemeColor("paper", "#FFFFFF");
-  const brandInk = useThemeColor("brand-ink", "#C2531A");
+  const brand = useThemeColor("brand", "#FF7A33");
+  const ink = useThemeColor("ink", "#1F1828");
+  const inkFaint = useThemeColor("ink-faint", "#7A7088");
 
   const chips = [
     { label: "All", icon: "apps-outline" as const },
@@ -36,46 +35,47 @@ export default function CategoryChips({
         const empty = count === 0;
         const cat = label === "All" ? undefined : categoryColors[label];
 
-        const bg = active
-          ? (cat?.bg ?? brandInk)
-          : empty
-            ? "transparent"
-            : paper;
-        const fg = active
-          ? (cat?.fg ?? paper)
-          : empty
-            ? inkFaint
-            : ink;
+        const activeBg = cat?.bg ?? brand;
+        const activeFg = cat?.fg ?? "#18131D";
 
         return (
-          <TouchableOpacity
+          <PressableScale
             key={label}
+            scaleTo={0.93}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
-            activeOpacity={0.7}
             onPress={() => onSelect(label)}
-            className="flex-row items-center gap-1.5 px-3.5 h-9 rounded-full border"
-            style={{
-              backgroundColor: bg,
-              borderColor: active ? (cat?.fg ?? brandInk) : line,
-              opacity: empty && !active ? 0.55 : 1,
-            }}
+            className={`h-10 flex-row items-center gap-1.5 rounded-full border-2 px-3.5 ${
+              active
+                ? "border-ink"
+                : empty
+                  ? "border-line bg-transparent opacity-55"
+                  : "border-line bg-paper"
+            }`}
+            style={active ? { backgroundColor: activeBg } : undefined}
           >
             <Ionicons
               name={icon}
               size={13}
-              color={active ? (cat?.fg ?? paper) : fg}
+              color={active ? activeFg : empty ? inkFaint : ink}
             />
-            <Text className="text-sm font-body-bold" style={{ color: fg }}>
+            <Text
+              className={`text-sm font-body-bold ${
+                active ? "" : empty ? "text-ink-faint" : "text-ink"
+              }`}
+              style={active ? { color: activeFg } : undefined}
+            >
               {label}
             </Text>
             <Text
-              className="text-xs font-body-bold"
-              style={{ color: active ? (cat?.fg ?? paper) : inkFaint }}
+              className={`text-xs font-body-bold ${
+                active ? "" : empty ? "text-ink-faint" : "text-ink-faint"
+              }`}
+              style={active ? { color: activeFg } : undefined}
             >
               {count}
             </Text>
-          </TouchableOpacity>
+          </PressableScale>
         );
       })}
     </ScrollView>
