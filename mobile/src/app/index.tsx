@@ -5,12 +5,12 @@ import { StatusBar } from "expo-status-bar";
 import Storage from "expo-sqlite/kv-store";
 import { useEffect, useRef, useState } from "react";
 import { savePhotoPermanently } from "../services/photos";
-import { getUploadMessage, uploadPhoto, warmServer } from "../services/upload";
-import { getActiveCooldown, getCooldownMessage } from "../services/cooldown";
+import { uploadPhoto, warmServer } from "../services/upload";
+import { getActiveCooldown } from "../services/cooldown";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AllowAccess } from "../components/AllowAccess";
-import Mochiku, { Mood } from "../components/Mochiku";
+import Mochiku from "../components/Mochiku";
 import { insertItem, saveExtractedData } from "../db/items";
 import {
   CameraType,
@@ -18,14 +18,7 @@ import {
   FlashMode,
   useCameraPermissions,
 } from "expo-camera";
-import {
-  ActivityIndicator,
-  Animated,
-  AppState,
-  Linking,
-  Text,
-  View,
-} from "react-native";
+import { Animated, AppState, Linking, Text, View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import PressableScale from "../components/ui/PressableScale";
 import Reveal from "../components/ui/Reveal";
@@ -37,23 +30,12 @@ import {
 } from "../services/notifications";
 import { useThemeColor } from "../theme";
 
-type Status = "idle" | "processing" | "done" | "error";
-type ActiveStatus = Exclude<Status, "idle">;
 type NotifStatus = "granted" | "denied" | "undetermined";
 
 const ASKED_KEY = "access_asked";
 
-const STATUS_COPY: Record<ActiveStatus, string> = {
-  processing: "Reading your photo...",
-  done: "Saved to your library",
-  error: "Saved to drafts",
-};
-
-const STATUS_MOOD: Record<ActiveStatus, Mood> = {
-  processing: "thinking",
-  done: "happy",
-  error: "worried",
-};
+const STATUS_MESSAGE = "Photo saved. Processing in the background.";
+const POPUP_MS = 1600;
 
 const SNAP_COOLDOWN_MS = 3000;
 
@@ -67,19 +49,11 @@ function Corner({ className }: { className: string }) {
   return <View className={`absolute w-9 h-9 border-brand ${className}`} />;
 }
 
-function StatusPopup({
-  status,
-  message,
-}: {
-  status: ActiveStatus;
-  message: string;
-}) {
+function StatusPopup() {
   const scale = useRef(new Animated.Value(0.85)).current;
   const opacity = useRef(new Animated.Value(0)).current;
   const reduceMotion = useReducedMotion();
-  const brand = useThemeColor("brand", "#FF8A4C");
   const calmInk = useThemeColor("calm-ink", "#1F8A6B");
-  const soonInk = useThemeColor("soon-ink", "#9A6400");
 
   useEffect(() => {
     if (reduceMotion) {
@@ -101,8 +75,6 @@ function StatusPopup({
     ]).start();
   }, [scale, opacity, reduceMotion]);
 
-  const busy = status === "processing";
-
   return (
     <Animated.View
       pointerEvents="none"
@@ -121,18 +93,12 @@ function StatusPopup({
       <Animated.View
         style={{ alignItems: "center", gap: 12, transform: [{ scale }] }}
       >
-        <Mochiku mood={STATUS_MOOD[status]} height={200} width={140} />
+        <Mochiku mood="happy" height={200} width={140} />
 
         <View className="max-w-[310px] flex-row items-center gap-2 rounded-[22px] border-2 border-ink bg-paper px-5 py-3.5">
-          {busy && <ActivityIndicator size="small" color={brand} />}
-          {status === "done" && (
-            <Ionicons name="checkmark-circle" size={20} color={calmInk} />
-          )}
-          {status === "error" && (
-            <Ionicons name="alert-circle" size={20} color={soonInk} />
-          )}
+          <Ionicons name="checkmark-circle" size={20} color={calmInk} />
           <Text className="flex-shrink text-center text-sm font-body-bold text-ink">
-            {status === "error" && message ? message : STATUS_COPY[status]}
+            {STATUS_MESSAGE}
           </Text>
         </View>
       </Animated.View>
@@ -151,12 +117,17 @@ export default function CameraScreen() {
   );
   const [facing, setFacing] = useState<CameraType>("back");
   const [flash, setFlash] = useState<FlashMode>("off");
-  const [status, setStatus] = useState<Status>("idle");
-  const [errorText, setErrorText] = useState("");
   const [zoom, setZoom] = useState(0);
   const [cooling, setCooling] = useState(false);
+  const [popupKey, setPopupKey] = useState(0);
+  const popupTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const zoomStart = useRef(0);
-  const latestCapture = useRef(0);
+
+  const showPopup = () => {
+    setPopupKey((key) => key + 1);
+    if (popupTimer.current) clearTimeout(popupTimer.current);
+    popupTimer.current = setTimeout(() => setPopupKey(0), POPUP_MS);
+  };
 
   const pinch = Gesture.Pinch()
     .runOnJS(true)
@@ -171,6 +142,9 @@ export default function CameraScreen() {
   useEffect(() => {
     getNotificationPermissionStatus().then(setNotifStatus);
     warmServer();
+    return () => {
+      if (popupTimer.current) clearTimeout(popupTimer.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -217,58 +191,28 @@ export default function CameraScreen() {
     );
   }
 
-  const busy = status === "processing";
   const locked = cooling;
-
-  const finishCapture = (id: number) => {
-    setTimeout(() => {
-      setStatus((s) => (id === latestCapture.current ? "idle" : s));
-    }, 2500);
-  };
 
   const processPhoto = async (uri: string) => {
     const cooldown = getActiveCooldown();
 
     const permanentUri = savePhotoPermanently(uri);
     const itemId = await insertItem(permanentUri);
-    const captureId = ++latestCapture.current;
-    setErrorText("");
+    showPopup();
 
-    if (cooldown) {
-      setErrorText(getCooldownMessage(cooldown.code, cooldown.remaining));
-      setStatus("error");
-      finishCapture(captureId);
-      return;
-    }
-
-    setStatus("processing");
+    if (cooldown) return;
 
     warmServer();
 
-    try {
-      const result = await uploadPhoto(permanentUri);
-
-      if (!result.ok) {
-        setErrorText("Couldn't read that photo. Saved to drafts.");
-        setStatus("error");
-        finishCapture(captureId);
-        return;
-      }
-
-      await saveExtractedData(itemId, result.extracted);
-      await syncReminders();
-      setStatus("done");
-    } catch (error) {
-      const nowCooling = getActiveCooldown();
-      setErrorText(
-        nowCooling
-          ? getCooldownMessage(nowCooling.code, nowCooling.remaining)
-          : getUploadMessage(error),
-      );
-      setStatus("error");
-    } finally {
-      finishCapture(captureId);
-    }
+    uploadPhoto(permanentUri)
+      .then(async (result) => {
+        if (!result.ok) return;
+        await saveExtractedData(itemId, result.extracted);
+        await syncReminders();
+      })
+      .catch(() => {
+        // Stays pending; retried when the Library opens.
+      });
   };
 
   const snap = async () => {
@@ -383,13 +327,11 @@ export default function CameraScreen() {
           </Reveal>
 
           <View className="mt-5 h-10 items-center justify-center">
-            {status === "idle" && (
-              <View className="rounded-full border border-white/25 bg-black/50 px-4 py-2">
-                <Text className="text-xs font-body-bold text-white/90">
-                  Fit the document inside the frame
-                </Text>
-              </View>
-            )}
+            <View className="rounded-full border border-white/25 bg-black/50 px-4 py-2">
+              <Text className="text-xs font-body-bold text-white/90">
+                Fit the document inside the frame
+              </Text>
+            </View>
           </View>
         </View>
 
@@ -441,7 +383,7 @@ export default function CameraScreen() {
               onPress={snap}
               accessibilityRole="button"
               accessibilityLabel="Take photo"
-              accessibilityState={{ disabled: locked, busy }}
+              accessibilityState={{ disabled: locked }}
               className="h-[86px] w-[86px] items-center justify-center rounded-full border-4 border-white bg-black/40"
             >
               <View
@@ -449,11 +391,7 @@ export default function CameraScreen() {
                   locked ? "bg-brand/50" : "bg-brand"
                 }`}
               >
-                {busy ? (
-                  <ActivityIndicator color="#18131D" />
-                ) : (
-                  <Ionicons name="camera" size={28} color="#18131D" />
-                )}
+                <Ionicons name="camera" size={28} color="#18131D" />
               </View>
             </PressableScale>
 
@@ -474,7 +412,7 @@ export default function CameraScreen() {
         </Reveal>
       </View>
 
-      {status !== "idle" && <StatusPopup status={status} message={errorText} />}
+      {popupKey > 0 && <StatusPopup key={popupKey} />}
     </View>
   );
 }
