@@ -59,7 +59,7 @@ let introDoneThisSession = false;
 export default function RootLayout() {
   const { colorScheme } = useColorScheme();
   const cream = useThemeColor("cream", "#FFF8EC");
-  const brand = useThemeColor("brand", "#FF8A4C");
+  const brand = useThemeColor("brand", "#fe873a");
   const [loaded] = useFonts({
     Nunito_700Bold,
     Nunito_800ExtraBold,
@@ -147,7 +147,7 @@ export default function RootLayout() {
 
   if (showIntro) {
     return (
-      <View style={[styles.introContainer, { backgroundColor: brand }]}>
+      <View style={[styles.introContainer, { backgroundColor: "#fe873a" }]}>
         <Animated.View style={[styles.introContent, animatedStyle]}>
           <VideoView
             player={player}

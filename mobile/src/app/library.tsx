@@ -253,7 +253,7 @@ export default function Library() {
         </View>
       ) : (
         <View className="mt-4">
-          {!onDrafts && saved.length > 0 && (
+          {/* {!onDrafts && saved.length > 0 && (
             <PressableScale
               scaleTo={0.95}
               onPress={() => setSelecting(true)}
@@ -270,7 +270,7 @@ export default function Library() {
                 Select
               </Text>
             </PressableScale>
-          )}
+          )} */}
           <LibrarySubnav
             tab={tab}
             onChange={handleTabChange}
